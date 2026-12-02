@@ -451,10 +451,23 @@ pub(crate) fn http_get(host: PCWSTR, path: PCWSTR, headers: &str) -> Option<(u32
         }
     }
     let ok = |h: *mut core::ffi::c_void| (!h.is_null()).then_some(Handle(h));
+    // Uma sessão só para o processo todo, nunca fechada, e um pedido por vez: fechar sessões
+    // com a detecção de proxy do Windows ainda andando derrubava o dock (TpReleaseTimer).
+    static SESSION: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     unsafe {
-        let session = ok(WinHttpOpen(w!("ArcDockWin"), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0))?;
-        let _ = WinHttpSetTimeouts(session.0, 5000, 5000, 10000, 10000);
-        let conn = ok(WinHttpConnect(session.0, host, INTERNET_DEFAULT_HTTPS_PORT, 0))?;
+        let session = *SESSION.get_or_init(|| {
+            let h = WinHttpOpen(w!("ArcDockWin"), WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0);
+            if !h.is_null() {
+                let _ = WinHttpSetTimeouts(h, 5000, 5000, 10000, 10000);
+            }
+            h as usize
+        });
+        if session == 0 {
+            return None;
+        }
+        let conn = ok(WinHttpConnect(session as *mut core::ffi::c_void, host, INTERNET_DEFAULT_HTTPS_PORT, 0))?;
         let req = ok(WinHttpOpenRequest(conn.0, w!("GET"), path, PCWSTR::null(), PCWSTR::null(), std::ptr::null(), WINHTTP_FLAG_SECURE))?;
         let headers: Vec<u16> = headers.encode_utf16().collect();
         WinHttpSendRequest(req.0, (!headers.is_empty()).then_some(&headers[..]), None, 0, 0, 0).ok()?;

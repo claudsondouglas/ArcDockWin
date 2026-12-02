@@ -29,16 +29,16 @@ pub const WM_BT_RADIO: u32 = WM_APP + 30;
 pub const WM_BT_PANEL: u32 = WM_APP + 31;
 
 /// Glifos da Segoe Fluent Icons por tipo de dispositivo.
-const G_HEADPHONE: u16 = 0xE7F6;
-const G_MOUSE: u16 = 0xE962;
-const G_KEYBOARD: u16 = 0xE765;
+pub(crate) const G_HEADPHONE: u16 = 0xE7F6;
+pub(crate) const G_MOUSE: u16 = 0xE962;
+pub(crate) const G_KEYBOARD: u16 = 0xE765;
 const G_PHONE: u16 = 0xE8EA;
 
 /// Sem rolagem no painel: no máximo isso de dispositivos.
 const MAX_DEVICES: usize = 8;
 
 /// Serviços (UUID16 sobre a base do Bluetooth) ligados/desligados para conectar e desconectar.
-const fn uuid16(n: u32) -> GUID {
+pub(crate) const fn uuid16(n: u32) -> GUID {
     GUID::from_u128(((n as u128) << 96) | 0x0000_1000_8000_0080_5F9B_34FB)
 }
 const A2DP_SINK: GUID = uuid16(0x110B);
@@ -64,7 +64,7 @@ fn post(msg: u32, wp: usize) {
 }
 
 /// Mantém o MTA vivo para as threads de trabalho e para o rádio guardado em `RADIO`.
-fn mta() {
+pub(crate) fn mta() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| unsafe {
         let _ = CoIncrementMTAUsage();
@@ -145,7 +145,7 @@ struct Device {
 }
 
 /// Tipo pela classe do dispositivo (clássico): serviço maior e, em periféricos, o menor.
-fn classic_glyph(raw: u32) -> (u16, bool) {
+pub(crate) fn classic_glyph(raw: u32) -> (u16, bool) {
     match (raw >> 8) & 0x1F {
         0x02 => (G_PHONE, false),
         0x04 => (G_HEADPHONE, true),
@@ -156,7 +156,7 @@ fn classic_glyph(raw: u32) -> (u16, bool) {
 }
 
 /// Tipo pela aparência (LE): categoria nos 10 bits altos, subcategoria nos 6 baixos.
-fn le_glyph(raw: u16) -> u16 {
+pub(crate) fn le_glyph(raw: u16) -> u16 {
     match (raw >> 6, raw & 0x3F) {
         (1, _) => G_PHONE,
         (15, 1) => G_KEYBOARD,
@@ -166,7 +166,7 @@ fn le_glyph(raw: u16) -> u16 {
     }
 }
 
-fn find_all(selector: windows::core::Result<HSTRING>) -> Vec<DeviceInformation> {
+pub(crate) fn find_all(selector: windows::core::Result<HSTRING>) -> Vec<DeviceInformation> {
     selector
         .and_then(|s| DeviceInformation::FindAllAsyncAqsFilter(&s))
         .and_then(|op| op.join())
