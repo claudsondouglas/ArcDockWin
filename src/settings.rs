@@ -34,7 +34,7 @@ use windows::core::{BOOL, HSTRING, w};
 use crate::animcfg::{self, Effect};
 use crate::config::{self, Module, Slot, Zone as BarZone};
 use crate::i18n::tr;
-use crate::panel::{self, Buffer, Font, Palette, Text, TextOp, WHITE, paint, rgba};
+use crate::panel::{self, Buffer, Font, Palette, Text, TextOp, paint, rgba};
 use crate::topbar::rounded_rect;
 
 const URL: &str = "https://github.com/claudsondouglas/ArcDockWin";
@@ -62,6 +62,7 @@ enum Opt {
     Padding,
     Gap,
     Margin,
+    SidePadding,
     Magnify,
     MagnifySize,
     AutoHide,
@@ -79,6 +80,8 @@ enum Opt {
     Autostart,
     WinKey,
     AutoUpdate,
+    /// Opção extra (índice em `extras::EXTRAS`).
+    Ext(usize),
 }
 
 /// O que uma área clicável faz.
@@ -98,6 +101,8 @@ enum Act {
     ModOn(Module),
     ModZone(Module, BarZone),
     ModMove(Module, i32),
+    /// Escolha de uma opção extra: índice e opção.
+    Choice(usize, usize),
 }
 
 enum Row {
@@ -116,6 +121,8 @@ enum Row {
     Update(String, String, bool),
     /// Módulo da barra; pode subir / descer dentro da zona.
     Module(Slot, bool, bool),
+    /// Opção extra (índice em `extras::EXTRAS`).
+    Ext(usize),
 }
 
 enum Block {
@@ -137,6 +144,9 @@ struct Win {
     text: Text,
     buf: Option<Buffer>,
     page: usize,
+    /// Rolagem do conteúdo da seção (px já na escala) e o máximo dela.
+    scroll: f32,
+    max_scroll: f32,
     zones: Vec<Zone>,
     hot: Option<usize>,
     pressed: Option<usize>,
@@ -170,6 +180,7 @@ fn px_slider(o: Opt) -> Option<(f32, f32, fn() -> f32, fn(f32))> {
         Opt::Radius => (0.0, 40.0, config::dock_radius, config::set_dock_radius),
         Opt::Opacity => (0.0, 100.0, config::dock_opacity, config::set_dock_opacity),
         Opt::Padding => (2.0, 24.0, config::dock_padding, config::set_dock_padding),
+        Opt::SidePadding => (0.0, 32.0, config::dock_side_padding, config::set_dock_side_padding),
         Opt::Gap => (0.0, 24.0, config::icon_gap, config::set_icon_gap),
         Opt::Margin => (0.0, 32.0, config::dock_margin, config::set_dock_margin),
         _ => return None,
@@ -183,12 +194,16 @@ fn value(o: Opt) -> f32 {
     }
     match o {
         Opt::MagnifySize => (config::magnify_scale() - 1.1) / 0.9,
+        Opt::Ext(i) => crate::extras::fraction(i),
         _ => 0.0,
     }
 }
 
 /// Passo do teclado em cada controle deslizante (1 px ou 1%; 0,05×).
 fn step(o: Opt) -> f32 {
+    if let Opt::Ext(i) = o {
+        return crate::extras::step(i);
+    }
     match px_slider(o) {
         Some((min, max, ..)) => 1.0 / (max - min),
         None => 0.05 / 0.9,
@@ -199,6 +214,7 @@ fn step(o: Opt) -> f32 {
 fn slider_label(o: Opt) -> String {
     match o {
         Opt::Opacity => format!("{}%", config::dock_opacity()),
+        Opt::Ext(i) => crate::extras::label(i),
         _ => px_slider(o).map(|(_, _, get, _)| format!("{} px", get())).unwrap_or_default(),
     }
 }
@@ -223,6 +239,11 @@ fn slide(o: Opt, v: f32, reload: bool) {
                 config::set_magnify_scale(x);
             }
             changed
+        }
+        Opt::Ext(i) => {
+            // As extras se aplicam sozinhas (extras::changed).
+            crate::extras::slide(i, v);
+            false
         }
         _ => false,
     };
@@ -293,7 +314,8 @@ fn toggle(o: Opt) {
                 crate::update::check_now();
             }
         }
-        Opt::IconSize | Opt::MagnifySize | Opt::Radius | Opt::Opacity | Opt::Padding | Opt::Gap | Opt::Margin => {}
+        Opt::Ext(i) => crate::extras::toggle(i),
+        Opt::IconSize | Opt::MagnifySize | Opt::Radius | Opt::Opacity | Opt::Padding | Opt::SidePadding | Opt::Gap | Opt::Margin => {}
     }
 }
 
@@ -301,9 +323,15 @@ fn toggle(o: Opt) {
 fn run(act: Act) {
     match act {
         Act::Page(i) => {
-            with_win(|w| w.page = i);
+            with_win(|w| {
+                if w.page != i {
+                    w.scroll = 0.0;
+                }
+                w.page = i;
+            });
         }
         Act::Toggle(o) => toggle(o),
+        Act::Choice(i, c) => crate::extras::set_choice(i, c),
         Act::Effect(e) => {
             animcfg::set_effect(e);
             crate::minimize::config_changed();
@@ -361,12 +389,20 @@ pub fn refresh() {
     with_win(|w| w.redraw());
 }
 
+/// Cartões de opções extras (`extras.rs`), pelas chaves.
+fn ext_cards(cards: &[&[&str]]) -> Vec<Block> {
+    cards
+        .iter()
+        .map(|card| Block::Card(card.iter().filter_map(|k| crate::extras::index(k)).map(Row::Ext).collect()))
+        .collect()
+}
+
 /// Conteúdo da seção `page`.
 fn blocks(page: usize) -> Vec<Block> {
     match page {
         0 => {
             let zoom = config::magnify();
-            vec![Block::Card(vec![
+            let mut out = vec![Block::Card(vec![
                 Row::Slider(Opt::IconSize, "Tamanho dos ícones", value(Opt::IconSize), slider_label(Opt::IconSize), true),
                 Row::Toggle(Opt::Magnify, "Ampliação ao passar o mouse", zoom),
                 Row::Slider(
@@ -381,15 +417,18 @@ fn blocks(page: usize) -> Vec<Block> {
                 Row::Toggle(Opt::Trash, "Mostrar Lixeira", config::show_trash()),
                 Row::Toggle(Opt::Previews, "Prévia das janelas ao passar o mouse", config::window_previews()),
                 Row::Toggle(Opt::DockAllMonitors, "Mostrar Dock em todos os monitores", config::dock_all_monitors()),
-            ])]
+            ])];
+            out.extend(ext_cards(&[&["preview_single", "preview_close"], &["dock_fullscreen"]]));
+            out
         }
         LOOK_PAGE => {
             let slider = |o: Opt, t: &'static str| Row::Slider(o, t, value(o), slider_label(o), true);
-            vec![
+            let mut out = vec![
                 Block::Card(vec![
                     slider(Opt::Radius, "Arredondamento dos cantos"),
                     slider(Opt::Opacity, "Opacidade do fundo"),
                     slider(Opt::Padding, "Espaço entre os ícones e a borda"),
+                    slider(Opt::SidePadding, "Espaço extra nas laterais"),
                     slider(Opt::Gap, "Espaço entre os ícones"),
                     slider(Opt::Margin, "Distância da borda da tela"),
                 ]),
@@ -399,11 +438,23 @@ fn blocks(page: usize) -> Vec<Block> {
                     "Dock sempre à vista; janelas maximizadas param acima dele",
                     config::taskbar_mode(),
                 )]),
-            ]
+            ];
+            out.push(Block::Label("Efeitos"));
+            out.extend(ext_cards(&[
+                &["fx_style", "fx_dot_level", "fx_progress"],
+                &["fx_glow", "fx_glow_level", "fx_dyncolor", "fx_dyncolor_level"],
+                &["fx_islands", "fx_islands_gap"],
+            ]));
+            out
         }
         2 => {
             let on = animcfg::enabled();
-            vec![Block::Card(vec![Row::Toggle(Opt::Anim, "Animação ao minimizar janelas", on), Row::Effect(on)])]
+            let mut out = vec![Block::Card(vec![Row::Toggle(Opt::Anim, "Animação ao minimizar janelas", on), Row::Effect(on)])];
+            out.push(Block::Label("Encaixe nas zonas"));
+            out.extend(ext_cards(&[&["zones_on", "zone_left", "zone_top", "zone_right", "zone_bottom", "zone_flash"]]));
+            out.push(Block::Label("Sombra"));
+            out.extend(ext_cards(&[&["shadow_on", "shadow_level", "shadow_soft"]]));
+            out
         }
         BAR_PAGE => {
             // Desligada, a barra não existe: só o interruptor (e o aviso sobre a bandeja).
@@ -440,20 +491,27 @@ fn blocks(page: usize) -> Vec<Block> {
                 ]),
             ]
         }
-        _ => vec![
-            Block::Card(vec![
-                Row::Toggle(Opt::Autostart, "Iniciar com o Windows", config::autostart()),
-                Row::Toggle(Opt::WinKey, "Tecla Windows abre o lançador", config::win_key_launcher()),
-                Row::Toggle(Opt::AutoUpdate, "Procurar atualizações automaticamente", config::auto_update()),
-                Row::Button("Fixados da barra de tarefas do Windows", "Importar", Act::ImportPins),
-            ]),
-            Block::Label("Sobre"),
-            Block::Card(vec![
+        _ => {
+            let mut out = vec![
+                Block::Card(vec![
+                    Row::Toggle(Opt::Autostart, "Iniciar com o Windows", config::autostart()),
+                    Row::Toggle(Opt::WinKey, "Tecla Windows abre o lançador", config::win_key_launcher()),
+                    Row::Toggle(Opt::AutoUpdate, "Procurar atualizações automaticamente", config::auto_update()),
+                    Row::Button("Fixados da barra de tarefas do Windows", "Importar", Act::ImportPins),
+                ]),
+                Block::Label("Pré-visualização com Espaço"),
+            ];
+            out.extend(ext_cards(&[&["ql_on", "ql_ctrl", "ql_size", "ql_text_kb"]]));
+            out.push(Block::Label("Achar o cursor"));
+            out.extend(ext_cards(&[&["cur_shake", "cur_shake_size", "cur_shake_sens"]]));
+            out.push(Block::Label("Sobre"));
+            out.push(Block::Card(vec![
                 Row::Info("ArcDockWin", format!("{} {}", tr("Versão"), env!("CARGO_PKG_VERSION"))),
                 update_row(),
                 Row::Link("Repositório", "github.com/claudsondouglas/ArcDockWin"),
-            ]),
-        ],
+            ]));
+            out
+        }
     }
 }
 
@@ -490,9 +548,9 @@ impl Win {
                 pm.stroke_path(&p, &paint(c), &Stroke { width, ..Default::default() }, tf, None);
             }
         };
-        let mut texts: Vec<TextOp> = Vec::new();
+        let texts: RefCell<Vec<TextOp>> = RefCell::new(Vec::new());
         let mut text = |t: &str, font: Font, rect: [f32; 4], align: DWRITE_TEXT_ALIGNMENT, color: [f32; 4]| {
-            texts.push(TextOp { text: t.encode_utf16().collect(), font, rect, align, color, wrap: false, clip: None });
+            texts.borrow_mut().push(TextOp { text: t.encode_utf16().collect(), font, rect, align, color, wrap: false, clip: None });
         };
         let glyph = |g: u16| String::from_utf16_lossy(&[g]);
         let (lead, trail, center) = (DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_TEXT_ALIGNMENT_TRAILING, DWRITE_TEXT_ALIGNMENT_CENTER);
@@ -514,8 +572,9 @@ impl Win {
         // Conteúdo: título da seção e cartões.
         let (cx, cr) = (side + 8.0 * s, bw as f32 - 28.0 * s);
         let cw = cr - cx;
-        text(&tr(PAGES[self.page].0), Font::Header, [cx + 4.0 * s, 10.0 * s, cw, 48.0 * s], lead, pal.ink);
-        let mut y = 72.0 * s;
+        let side_texts = texts.borrow().len();
+        let side_zones = zones.len();
+        let mut y = 72.0 * s - self.scroll;
         for block in blocks(self.page) {
             let rows = match block {
                 Block::Label(t) => {
@@ -530,7 +589,9 @@ impl Win {
                 }
                 Block::Card(rows) => rows,
             };
-            let rh = if self.page == BAR_PAGE { ROW_COMPACT } else { ROW } * s;
+            // Linhas mais baixas nos cartões de opções curtas (extras).
+            let compact = rows.iter().any(|r| matches!(r, Row::Ext(_)));
+            let rh = if compact { ROW_COMPACT } else { ROW } * s;
             let card = [cx, y, cw, rows.len() as f32 * rh];
             fill(&mut pm, card, CARD_RADIUS * s, pal.card);
             stroke(&mut pm, [cx + 0.5, y + 0.5, cw - 1.0, card[3] - 1.0], CARD_RADIUS * s - 0.5, pal.card_line, 1.0);
@@ -584,7 +645,7 @@ impl Win {
                                 zones.push(Zone { r, radius: 8.0 * s, act: Act::Effect(e) });
                             }
                             let ink = match (*on, selected) {
-                                (true, true) => WHITE,
+                                (true, true) => pal.on_accent(),
                                 (true, false) => pal.ink,
                                 _ => pal.dim,
                             };
@@ -622,10 +683,66 @@ impl Win {
                             } else {
                                 zones.push(Zone { r, radius: 8.0 * s, act: Act::ModZone(m, z) });
                             }
-                            text(&tr(z.label()), Font::Body, r, center, if selected { WHITE } else { pal.ink });
+                            text(&tr(z.label()), Font::Body, r, center, if selected { pal.on_accent() } else { pal.ink });
                         }
                         let ink = if slot.on { pal.ink } else { pal.dim };
                         text(&tr(m.label()), Font::Body, [lx, ry, x0 - lx - 8.0 * s, rh], lead, ink);
+                    }
+                    Row::Ext(i) => {
+                        use crate::extras::{EXTRAS, Kind};
+                        let (i, e) = (*i, &EXTRAS[*i]);
+                        let on = crate::extras::enabled(i);
+                        let ink = if on { pal.ink } else { pal.dim };
+                        match e.kind {
+                            Kind::Toggle => {
+                                let sx = panel::switch(&mut pm, tf, &pal, rx, cy, s, crate::extras::on(e.key));
+                                zones.push(Zone { r: whole, radius: 8.0 * s, act: Act::Toggle(Opt::Ext(i)) });
+                                let w = sx - lx - 8.0 * s;
+                                if e.sub.is_empty() {
+                                    text(&tr(e.label), Font::Body, [lx, ry, w, rh], lead, ink);
+                                } else {
+                                    text(&tr(e.label), Font::Body, [lx, cy - 18.0 * s, w, 19.0 * s], lead, ink);
+                                    text(&tr(e.sub), Font::Small, [lx, cy + 1.0 * s, w, 17.0 * s], lead, pal.dim);
+                                }
+                            }
+                            Kind::Slider { .. } => {
+                                let vw = 64.0 * s;
+                                let (tl, tr_) = (rx - vw - 16.0 * s - 220.0 * s, rx - vw - 16.0 * s);
+                                let color = if on { pal.accent } else { pal.strong };
+                                panel::slider(&mut pm, tf, &pal, tl, tr_, cy, s, crate::extras::fraction(i).clamp(0.0, 1.0), color);
+                                if on {
+                                    let r = [tl - 10.0 * s, ry, tr_ - tl + 20.0 * s, rh];
+                                    zones.push(Zone { r, radius: 0.0, act: Act::Slider(Opt::Ext(i), tl, tr_) });
+                                }
+                                text(&tr(e.label), Font::Body, [lx + 14.0 * s, ry, tl - lx - 30.0 * s, rh], lead, ink);
+                                text(&crate::extras::label(i), Font::Body, [rx - vw, ry, vw, rh], trail, ink);
+                            }
+                            Kind::Choice(opts) => {
+                                // Cada opção na largura do próprio texto (cabe o rótulo ao lado).
+                                let widths: Vec<f32> = opts.iter().map(|o| (tr(o).chars().count() as f32 * 7.2 + 26.0).max(64.0) * s).collect();
+                                let sh = 28.0 * s;
+                                let total: f32 = widths.iter().sum();
+                                let x0 = rx - total;
+                                fill(&mut pm, [x0, cy - sh / 2.0, total, sh], 8.0 * s, pal.control);
+                                let cur = crate::extras::choice(e.key);
+                                let mut xk = x0;
+                                for (k, o) in opts.iter().enumerate() {
+                                    let sw = widths[k];
+                                    let r = [xk, cy - sh / 2.0, sw, sh];
+                                    xk += sw;
+                                    if k == cur {
+                                        let c = if on { pal.accent } else { pal.strong };
+                                        fill(&mut pm, [r[0] + 3.0 * s, r[1] + 3.0 * s, sw - 6.0 * s, sh - 6.0 * s], 6.0 * s, c);
+                                    } else if on {
+                                        zones.push(Zone { r, radius: 8.0 * s, act: Act::Choice(i, k) });
+                                    }
+                                    let c = if k == cur && on { pal.on_accent() } else { ink };
+                                    text(&tr(o), Font::Body, r, center, c);
+                                }
+                                let x = if e.needs.is_empty() { lx } else { lx + 14.0 * s };
+                                text(&tr(e.label), Font::Body, [x, ry, x0 - x - 8.0 * s, rh], lead, ink);
+                            }
+                        }
                     }
                     Row::Button(t, b, act) => {
                         zones.push(Zone { r: whole, radius: 8.0 * s, act: *act });
@@ -667,8 +784,32 @@ impl Win {
             let ink = pal.ink.map(|v| (v * 255.0) as u8);
             stroke(&mut pm, [x - 1.0 * s, y - 1.0 * s, w + 2.0 * s, h + 2.0 * s], z.radius + 1.0 * s, ink, 2.0 * s);
         }
+        // Rolagem: o que passou para baixo do título some (a área do título fica limpa).
+        self.max_scroll = (y + self.scroll - bh as f32 + 8.0 * s).max(0.0);
+        let head = 64.0 * s;
+        if self.scroll > 0.0 {
+            let x0 = (side as usize).min(bw as usize);
+            let data = pm.data_mut();
+            for row in 0..(head as usize).min(bh as usize) {
+                let start = (row * bw as usize + x0) * 4;
+                let end = (row + 1) * bw as usize * 4;
+                data[start..end].fill(0);
+            }
+            let mut k = 0;
+            texts.borrow_mut().retain(|t| {
+                k += 1;
+                k <= side_texts || t.rect[1] + t.rect[3] / 2.0 >= head
+            });
+            let mut k = 0;
+            zones.retain(|z| {
+                k += 1;
+                k <= side_zones || z.r[1] + z.r[3] / 2.0 >= head
+            });
+        }
+        text(&tr(PAGES[self.page].0), Font::Header, [cx + 4.0 * s, 10.0 * s, cw, 48.0 * s], lead, pal.ink);
         self.zones = zones;
         drop(pm);
+        let texts = texts.into_inner();
         self.text.draw(memdc, bw, bh, &texts);
         unsafe {
             let _ = InvalidateRect(Some(self.hwnd), None, false);
@@ -844,6 +985,8 @@ pub fn open() {
             text,
             buf: None,
             page: 0,
+            scroll: 0.0,
+            max_scroll: 0.0,
             zones: Vec::new(),
             hot: None,
             pressed: None,
@@ -874,6 +1017,18 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 LRESULT(0)
             }
             WM_ERASEBKGND => LRESULT(1),
+            WM_MOUSEWHEEL => {
+                let steps = ((wp.0 >> 16) as u16 as i16) as f32 / WHEEL_DELTA as f32;
+                with_win(|w| {
+                    let next = (w.scroll - steps * 64.0 * w.scale).clamp(0.0, w.max_scroll);
+                    if next != w.scroll {
+                        w.scroll = next;
+                        w.hot = None;
+                        w.redraw();
+                    }
+                });
+                LRESULT(0)
+            }
             WM_MOUSEMOVE => {
                 let (x, slide_to) = (lp, with_win(|w| w.drag_value(w.hit(lp).0)).flatten());
                 if let Some((o, v)) = slide_to {

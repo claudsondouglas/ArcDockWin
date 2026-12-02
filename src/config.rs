@@ -123,6 +123,40 @@ pub fn set_dock_padding(px: f32) {
     set("dock_padding", px.round().to_string());
 }
 
+/// Valor cru de uma chave (opções extras, `extras.rs`).
+pub fn raw(key: &str) -> Option<String> {
+    get(key)
+}
+
+pub fn set_raw(key: &str, value: String) {
+    set(key, value);
+}
+
+/// Registro de diagnóstico: debug.log na pasta do dock.
+pub fn debug_log(msg: &str) {
+    // Ligado pelo arquivo `debug.on` na pasta do dock (lido uma vez) ou por `debug_log=1`.
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let on = *ON.get_or_init(|| crate::apps::config_path().with_file_name("debug.on").exists());
+    if !on && get("debug_log").as_deref() != Some("1") {
+        return;
+    }
+    use std::io::Write;
+    let path = crate::apps::config_path().with_file_name("debug.log");
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+        let _ = writeln!(f, "{t} {msg}");
+    }
+}
+
+/// Espaço extra só nas pontas do dock, sem mudar a altura.
+pub fn dock_side_padding() -> f32 {
+    number("dock_side_padding", 0.0, 0.0, 32.0).round()
+}
+
+pub fn set_dock_side_padding(px: f32) {
+    set("dock_side_padding", px.round().to_string());
+}
+
 /// Espaço entre um ícone e outro.
 pub fn icon_gap() -> f32 {
     number("icon_gap", 9.0, 0.0, 24.0).round()

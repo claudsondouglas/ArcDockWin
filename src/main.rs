@@ -3,6 +3,8 @@
 mod animcfg;
 mod apps;
 mod attention;
+mod clipboard;
+mod extras;
 mod colordb;
 mod config;
 mod control;
@@ -38,6 +40,11 @@ mod volume;
 mod wallpaper;
 mod wifi;
 mod winkey;
+mod zones;
+mod progress;
+mod peek;
+mod quicklook;
+mod shake;
 
 use std::cell::RefCell;
 use std::ffi::c_void;
@@ -57,7 +64,7 @@ use windows::core::BOOL;
 use windows::Win32::Foundation::{FALSE, TRUE};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_DWORD, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW};
+use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW};
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForMonitor, GetDpiForSystem, MDT_EFFECTIVE_DPI,
     SetProcessDpiAwarenessContext,
@@ -430,7 +437,15 @@ impl Dock {
         let focus = self.apps.iter().position(|a| a.windows.contains(&fg));
         let items: Vec<&App> = self.apps.iter().chain(visible_stacks(&self.stacks.items)).collect();
         render::draw(&mut self.pixmap, &slots, &seps, &items, &self.m, &self.theme, self.hover, focus, self.animating);
-        self.update_glass(render::box_rect(&slots, &self.m, self.pixmap.height() as f32));
+        let rect = render::box_rect(&slots, &self.m, self.pixmap.height() as f32);
+        self.update_glass(if self.theme.minimal { None } else { rect });
+        // Ilhas: vidros separados, em coordenadas da janela de vidro.
+        if let (Some(fx), Some((bl, _, _, _))) = (&self.glass_fx, rect) {
+            let isl = render::islands(&slots, &seps, &self.m, self.pixmap.height() as f32);
+            let parts: Vec<(i32, i32)> = isl.iter().map(|&(l, _, r, _)| (l - bl, r - l)).collect();
+            let h = isl.first().map(|&(_, t, _, b)| (b - t) as f32).unwrap_or(0.0);
+            fx.set_islands(&parts, h, self.m.radius);
+        }
 
         // RGBA (tiny-skia) -> BGRA (GDI), ambos com alfa pré-multiplicado.
         let src = self.pixmap.data();
@@ -620,19 +635,23 @@ impl Dock {
     /// Decide se o dock deve aparecer ou sumir (chamado a cada ~50 ms).
     fn edge_tick(&mut self) {
         let now = Instant::now();
+        // App em tela cheia (jogo, vídeo, F11) no monitor do dock: nem a borda nem o modo
+        // barra de tarefas revelam o dock, como a barra do Windows (e a barra de cima).
+        let fullscreen = crate::extras::on("dock_fullscreen") && self.fullscreen_app();
         // Com a pilha da Downloads aberta o dock fica à vista (como no macOS).
         // Modo barra de tarefas: sempre à vista, como a barra do Windows.
-        if !config::autohide()
-            || config::taskbar_mode()
+        if (!fullscreen
+            && (!config::autohide()
+                || config::taskbar_mode()
+                || self.at_edge()
+                || self.mouse_over()
+                || !self.covered()))
             || self.tracking
             || self.drag.busy()
             || MENU_OPEN.load(Ordering::Relaxed)
             || minimize::busy()
             || panel::is_open("downloads")
             || preview::is_open()
-            || self.at_edge()
-            || self.mouse_over()
-            || !self.covered()
         {
             self.last_inside = Some(now);
         }
@@ -647,6 +666,24 @@ impl Dock {
                 self.set_hover(0.0);
             }
             self.start_anim();
+        }
+    }
+
+    /// A janela em primeiro plano ocupa o monitor do dock inteiro, sem ser só maximizada?
+    fn fullscreen_app(&self) -> bool {
+        unsafe {
+            let fg = GetForegroundWindow();
+            if fg.0.is_null() || fg == self.hwnd || fg == self.glass || fg == GetShellWindow() {
+                return false;
+            }
+            // A área de trabalho também cobre o monitor.
+            let mut buf = [0u16; 16];
+            let n = GetClassNameW(fg, &mut buf).max(0) as usize;
+            if matches!(String::from_utf16_lossy(&buf[..n]).as_str(), "Progman" | "WorkerW") {
+                return false;
+            }
+            let mut r = RECT::default();
+            GetWindowRect(fg, &mut r).is_ok() && covers_monitor(r, self.monitor_bounds, IsZoomed(fg).as_bool())
         }
     }
 
@@ -742,6 +779,36 @@ struct CoverSearch {
     rect: RECT,
     own: [HWND; 2],
     hit: bool,
+}
+
+/// Tela cheia = a janela cobre o monitor todo. Uma maximizada também passa das bordas
+/// (as bordas invisíveis de redimensionar), por isso fica de fora.
+fn covers_monitor(r: RECT, monitor: RECT, zoomed: bool) -> bool {
+    !zoomed && r.left <= monitor.left && r.top <= monitor.top && r.right >= monitor.right && r.bottom >= monitor.bottom
+}
+
+#[cfg(test)]
+mod fullscreen_tests {
+    use super::*;
+
+    const MON: RECT = RECT { left: 0, top: 0, right: 1920, bottom: 1080 };
+
+    #[test]
+    fn jogo_em_tela_cheia_conta() {
+        assert!(covers_monitor(MON, MON, false));
+    }
+
+    #[test]
+    fn maximizada_nao_conta() {
+        let r = RECT { left: -8, top: -8, right: 1928, bottom: 1088 };
+        assert!(!covers_monitor(r, MON, true));
+    }
+
+    #[test]
+    fn janela_menor_e_outro_monitor_nao_contam() {
+        assert!(!covers_monitor(RECT { left: 100, top: 100, right: 1200, bottom: 900 }, MON, false));
+        assert!(!covers_monitor(RECT { left: 1920, top: 0, right: 3840, bottom: 1080 }, MON, false));
+    }
 }
 
 /// Marca `hit` e para a busca na primeira janela visível que encosta no retângulo.
@@ -1182,8 +1249,38 @@ pub fn light_theme() -> bool {
     ok.is_ok() && value != 0
 }
 
+/// Progresso de algum app mudou: redesenha os docks.
+pub fn refresh_progress() {
+    with_docks(|d| d.redraw());
+}
+
+/// Escala do monitor principal (tamanho dos ícones nos painéis).
+pub fn panel_scale() -> f32 {
+    unsafe { windows::Win32::UI::HiDpi::GetDpiForSystem() as f32 / 96.0 }
+}
+
 /// Cor de destaque do Windows (no registro vem como ABGR).
-fn accent_color() -> Option<[u8; 4]> {
+pub fn accent_color() -> Option<[u8; 4]> {
+    // A paleta de destaque do Windows (8 tons, do mais claro ao mais escuro): os apps nativos usam
+    // o "claro 2" no tema escuro e o "escuro 1" no claro. O AccentColor do DWM pode estar preto
+    // (cor da barra de título) mesmo com outro destaque escolhido, então fica só de reserva.
+    let mut pal = [0u8; 32];
+    let mut size = pal.len() as u32;
+    let ok = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent"),
+            w!("AccentPalette"),
+            RRF_RT_REG_BINARY,
+            None,
+            Some(pal.as_mut_ptr() as *mut c_void),
+            Some(&mut size),
+        )
+    };
+    if ok.is_ok() && size >= 32 {
+        let i = if light_theme() { 4 } else { 1 } * 4;
+        return Some([pal[i], pal[i + 1], pal[i + 2], 255]);
+    }
     let mut value: u32 = 0;
     let mut size = size_of::<u32>() as u32;
     let ok = unsafe {
@@ -1424,13 +1521,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
             }
             WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
             WM_MOUSEMOVE => {
-                // App com 2+ janelas sob o mouse: a prévia delas abre depois de uma pequena espera.
+                // App com janelas abertas sob o mouse (2+, ou 1 com a opção ligada): a prévia delas abre depois de uma pequena espera.
                 let preview_target = with_dock(hwnd, |d| {
                     if d.drag.busy() {
                         return None;
                     }
                     let i = d.hit(mouse_x(lp))?;
-                    let app = d.apps.get(i).filter(|a| a.windows.len() >= 2)?;
+                    let app = d.apps.get(i).filter(|a| a.windows.len() >= preview::min_windows())?;
                     Some(preview::Target { key: app.key.clone(), windows: app.windows.clone(), anchor: d.menu_anchor(i)? })
                 })
                 .flatten();
@@ -1699,6 +1796,10 @@ unsafe extern "system" fn glass_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARA
 use windows::Win32::Foundation::HINSTANCE;
 
 fn main() -> windows::core::Result<()> {
+    // Janela de pré-visualização: processo à parte, que sai ao fechar (quicklook.rs).
+    if peek::run_if_requested() {
+        return Ok(());
+    }
     if guard::run_if_requested() || wallpaper::preview_if_requested() {
         return Ok(());
     }
@@ -1762,6 +1863,11 @@ fn main() -> windows::core::Result<()> {
         launcher::preload();
         autostart();
         update::start(main_hwnd);
+        // Funções extras ligadas nas Configurações (desligadas não criam nada).
+        zones::sync();
+        progress::sync();
+        quicklook::sync();
+        shake::sync();
         let _ = SetWinEventHook(
             EVENT_SYSTEM_FOREGROUND,
             EVENT_SYSTEM_FOREGROUND,
@@ -1833,6 +1939,8 @@ unsafe fn teardown() {
     preview::shutdown();
     tooltip::shutdown();
     minimize::shutdown();
+    progress::shutdown();
+    shake::shutdown();
     wallpaper::shutdown();
     panel::close();
     let docks = DOCKS.with(|d| d.try_borrow_mut().map(|mut v| std::mem::take(&mut *v)).unwrap_or_default());
