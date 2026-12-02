@@ -158,6 +158,16 @@ impl PanelContent for VolumePanel {
                 }
                 true
             }
+            // Roda do mouse (ou setas) sobre o painel: ±2% por passo.
+            Event::Key(k) if k == 0x26 || k == 0x28 => {
+                if let (Some(e), Some((level, _))) = (&self.endpoint, self.state()) {
+                    let v = (level + if k == 0x26 { 0.02 } else { -0.02 }).clamp(0.0, 1.0);
+                    unsafe {
+                        let _ = e.SetMasterVolumeLevelScalar(v, std::ptr::null());
+                    }
+                }
+                true
+            }
             Event::Click(MUTE) => {
                 if let (Some(e), Some((_, muted))) = (&self.endpoint, self.state()) {
                     unsafe {

@@ -216,6 +216,7 @@ Aparência	Appearance
 Arredondamento dos cantos	Corner radius
 Opacidade do fundo	Background opacity
 Espaço entre os ícones e a borda	Padding around icons
+Espaço extra nas laterais	Extra space at the sides
 Espaço entre os ícones	Space between icons
 Distância da borda da tela	Distance from screen edge
 Dock sempre à vista; janelas maximizadas param acima dele	Dock always visible; maximized windows stop above it
@@ -234,3 +235,402 @@ Aurora	Aurora
 Seda	Silk
 Um desenho novo a cada 4 horas. Para quando uma janela cobre a tela.	A new design every 4 hours. Pauses when a window covers the screen.
 Admin	Admin
+Relógios mundiais	World clocks
+Agenda	Schedule
+Conectar agenda (iCal)	Connect a calendar (iCal)
+Google Agenda, Outlook ou iCloud	Google Calendar, Outlook or iCloud
+Toque no + para escolher as cidades	Tap + to choose cities
+Menu do sistema	System menu
+App em foco	Focused app
+Área de trabalho virtual	Virtual desktop
+Ferramentas	Tools
+Captura de tela	Screen capture
+Clima	Weather
+Próximo compromisso	Next event
+Bateria	Battery
+Volume	Volume
+Bateria dos periféricos	Peripheral battery
+Menu	Menu
+App	App
+Desktop	Desktop
+Captura	Capture
+Avisos	Notifications
+Periféricos	Peripherals
+Modo de energia	Power mode
+Sistema	System
+Escuro	Dark
+Claro	Light
+Mínimo	Minimal
+Estilo do fundo	Background style
+Luz sob o app em foco	Light under the focused app
+Um brilho suave no indicador	A soft glow on the indicator
+Intensidade da luz	Light intensity
+Cor dinâmica na borda	Dynamic border color
+Usa a cor do ícone do app em foco	Uses the focused app's icon color
+Intensidade da cor	Color intensity
+Dock em ilhas	Island dock
+Separa os grupos onde há separadores	Splits groups at the separators
+Espaço entre as ilhas	Space between islands
+Opacidade dos indicadores	Indicator opacity
+Progresso nos ícones	Progress on icons
+A barrinha de download, cópia ou exportação dos apps	The download, copy or export progress bar that apps report
+Não mostrar o dock em tela cheia	Hide the dock in full screen
+Jogos, vídeos e F11: a borda de baixo não chama o dock	Games, videos and F11: the bottom edge won't summon the dock
+Prévia também com uma janela só	Preview even with a single window
+Como na barra do Windows; sem ela, só com duas ou mais	Like the Windows taskbar; off, only with two or more
+Fechar janelas pela prévia	Close windows from the preview
+Um X aparece na miniatura ao passar o mouse	An X appears on the thumbnail on hover
+Corrigir atalhos quando um app atualiza	Fix shortcuts when an app updates
+Acha a versão nova na mesma pasta	Finds the new version in the same folder
+Soltar arquivos no dock	Drop files on the dock
+Sobre um app: abre com ele. Fora dos ícones: fixa	On an app: opens with it. Off the icons: pins
+Pastas fixadas abrem como pilha	Pinned folders open as a stack
+Mostra o conteúdo acima do ícone	Shows the contents above the icon
+Separar perfis do mesmo app	Separate profiles of the same app
+Ex.: dois perfis do Claude, cada um no seu ícone	E.g. two Claude profiles, each with its own icon
+Sacudir o mouse aumenta o cursor	Shake the mouse to enlarge the cursor
+Feche o Shake to Find Cursor antes, para não brigarem	Turn off Shake to Find Cursor first so they don't conflict
+Tamanho ao sacudir	Size when shaking
+Sensibilidade	Sensitivity
+Prateleira	Shelf
+Guarda arquivos de passagem (só o caminho)	Holds files temporarily (path only)
+Itens na prateleira	Items on the shelf
+Histórico da área de transferência	Clipboard history
+Só texto, na memória; nada vai para o disco	Text only, in memory; nothing goes to disk
+Itens no histórico	Items in history
+Coletor de cores	Color picker
+Clique na ferramenta e depois em qualquer ponto da tela	Click the tool, then any point on the screen
+Formato copiado	Copied format
+Pomodoro	Pomodoro
+Foco e pausas em ciclos, com o tempo no ícone	Focus and breaks in cycles, with the time on the icon
+Foco	Focus
+Pausa curta	Short break
+Pausa longa	Long break
+Focos até a pausa longa	Focus rounds until the long break
+Começar a próxima fase sozinho	Start the next phase automatically
+Música ao lado do dock	Music beside the dock
+Capa, controles e a barra da faixa num quadro à parte	Cover, controls and track bar in a separate panel
+Zona ao arrastar com Shift	Zone when dragging with Shift
+Desligue o FancyZones antes, para não brigarem	Turn off FancyZones first so they don't conflict
+Margem esquerda	Left margin
+Margem de cima	Top margin
+Margem direita	Right margin
+Margem de baixo	Bottom margin
+Destaque da zona	Zone highlight
+Sombra extra na janela encaixada	Extra shadow on the snapped window
+Desenhada pelo dock, atrás da janela	Drawn by the dock, behind the window
+Intensidade da sombra	Shadow intensity
+Suavidade da sombra	Shadow softness
+Pré-visualizar com Espaço	Preview with Space
+No Explorador; pausa enquanto o Peek estiver aberto	In File Explorer; pauses while Peek is open
+Usar Ctrl+Espaço	Use Ctrl+Space
+Em vez de só Espaço	Instead of just Space
+Tamanho da janela	Window size
+Limite para texto	Text limit
+Fundo da barra	Bar background
+Cor do texto	Text color
+Automática	Automatic
+Clara	Light
+Escura	Dark
+Sombra leve no texto	Subtle text shadow
+Ajuda a ler sobre wallpapers claros e escuros	Helps readability over light and dark wallpapers
+Cor dinâmica na linha de baixo	Dynamic color on the bottom line
+Cor do fundo	Background color
+Desfoque atrás da barra	Blur behind the bar
+Linha embaixo	Bottom line
+Arredondar os cantos de baixo	Round the bottom corners
+Menus Arquivo e Editar	File and Edit menus
+Ao lado do nome do app em foco, como no macOS	Next to the focused app name, like macOS
+Ocultar a barra automaticamente	Hide the bar automatically
+Aparece quando o mouse encosta no topo da tela	Appears when the mouse touches the top of the screen
+Velocidade da rede no painel de desempenho	Network speed in the performance panel
+Download e upload, no clique do CPU/RAM	Download and upload, in the CPU/RAM panel
+Não incomodar na Central de Controle	Do Not Disturb in Control Center
+Silencia os avisos do Windows	Silences Windows notifications
+Relógios mundiais no calendário	World clocks in the calendar
+Escolha as cidades no próprio calendário	Pick the cities in the calendar itself
+Não incomodar durante o foco	Do Not Disturb during focus
+Desliga nas pausas e quando para	Turns off on breaks and when stopped
+Aviso antes do compromisso	Alert before an event
+Tempo restante ao lado da bateria	Time remaining next to the battery
+Só quando está na bateria	Only when on battery
+Temperatura	Temperature
+Celsius	Celsius
+Fahrenheit	Fahrenheit
+Transparente	Transparent
+Como o dock	Like the dock
+Preto	Black
+Personalizado	Custom
+Preto puro	Pure black
+Quase preto	Near black
+Grafite	Graphite
+Cinza	Gray
+Azul-noite	Midnight blue
+Verde-escuro	Dark green
+Berinjela	Eggplant
+Vinho	Wine
+Areia	Sand
+Branco	White
+Destaque	Accent
+Prateleira (ao soltar arquivos)	Shelf (when dropping files)
+Área de transferência	Clipboard
+Timer de foco	Focus timer
+Música (quadro ao lado do dock)	Music (panel beside the dock)
+Abrir todos	Open all
+Abrir os apps do modo	Open the mode's apps
+Editar…	Edit…
+Desfazer grupo	Ungroup
+Remover do dock	Remove from the dock
+Editar atalho…	Edit shortcut…
+Adicionar a um grupo	Add to a group
+Novo grupo	New group
+Adicionar a um modo de trabalho	Add to a work mode
+Novo modo de trabalho	New work mode
+Ferramentas no dock	Tools in the dock
+Pré-visualização	Preview
+Página	Page
+de	of
+Pasta	Folder
+Imagem	Image
+Arquivo compactado	Compressed archive
+Áudio	Audio
+Vídeo	Video
+Texto	Text
+Documento	Document
+Arquivo	File
+arquivo cortado; Enter abre inteiro	file truncated; Enter opens it whole
+Pastas	Folders
+Arquivos	Files
+Tamanho dos arquivos	Total file size
+Itens no arquivo	Items in the archive
+Modificado em	Modified
+Enter abre no programa padrão	Enter opens in the default app
+Download	Download
+Upload	Upload
+Nenhum aparelho Bluetooth conectado informa a bateria.	No connected Bluetooth device reports its battery.
+Janelas	Windows
+Mouse e teclado	Mouse and keyboard
+Prévia das janelas ao passar o mouse	Window previews on hover
+Efeitos	Effects
+Ícones fixados	Pinned icons
+Visual	Look
+Itens da barra	Bar items
+Relógio e calendário	Clock and calendar
+Agenda (link iCal)	Calendar (iCal link)
+Conectada	Connected
+Conecte no calendário do relógio	Connect it in the clock's calendar
+Encaixe nas zonas	Snap to zones
+Sombra	Shadow
+Música	Music
+Pré-visualização com Espaço	Preview with Space
+Achar o cursor	Find the cursor
+Copiados	Copied
+Notas	Notes
+Conversor	Converter
+Nova nota (Enter para guardar)	New note (Enter to save)
+Anote algo rápido; fica guardado aqui.	Jot something down; it's kept here.
+Clique para copiar; botão direito apaga.	Click to copy; right-click deletes.
+Abrir todas no Bloco de Notas	Open all in Notepad
+Ex.: 150 usd · 18% de 2400 · 5 km em mi	e.g. 150 usd · 18% of 2400 · 5 km to mi
+Copiar o resultado	Copy the result
+Contas (2400*0,18), porcentagem (15% de 80), medidas (3 h em min, 70 kg em lb, 30 c em f) e moedas (100 eur em brl).	Math (2400*0.18), percentages (15% of 80), units (3 h to min, 70 kg to lb, 30 c to f) and currencies (100 eur to brl).
+Não entendi. Tente “10 usd em brl” ou “(3+4)*2”.	Didn't get that. Try “10 usd to brl” or “(3+4)*2”.
+Buscando a cotação…	Fetching the rate…
+Próximo	Next
+· pausado	· paused
+Continuar	Resume
+Pausar	Pause
+Mais 5 minutos	5 more minutes
+Pular para a próxima fase	Skip to the next phase
+Parar e zerar as rodadas	Stop and reset the rounds
+Pausa terminada	Break over
+Foco concluído!	Focus done!
+Levante, alongue e beba uma água.	Stand up, stretch and drink some water.
+Começar	Start
+Parar por agora	Stop for now
+focos até a pausa longa	rounds until the long break
+No que você vai focar? (opcional)	What will you focus on? (optional)
+Começar foco	Start focus
+Focos hoje:	Focus today:
+na semana:	this week:
+Solte arquivos no dock para guardá-los aqui.	Drop files on the dock to keep them here.
+Clique para abrir; botão direito tira da prateleira.	Click to open; right-click removes from the shelf.
+Guardar arquivos copiados	Keep copied files
+Copiar todos (para colar no Explorador)	Copy all (to paste in File Explorer)
+Esvaziar a prateleira	Empty the shelf
+O que você copiar (texto) aparece aqui.	Text you copy shows up here.
+Clique para copiar de novo; botão direito fixa ou solta.	Click to copy again; right-click pins or unpins.
+Retomar o histórico	Resume history
+Pausar o histórico	Pause history
+Limpar (menos os fixados)	Clear (except pinned)
+Tocando agora	Now playing
+Anterior	Previous
+Tocar	Play
+Próxima	Next
+Nada tocando agora.	Nothing playing right now.
+Cores recentes	Recent colors
+Clique no coletor e depois em qualquer ponto da tela.	Click the picker, then any point on the screen.
+Capturar uma cor	Pick a color
+Limpar a paleta	Clear the palette
+Parar	Stop
+Tocar / pausar	Play / pause
+Grupo vazio. Use o botão direito num app fixado para adicioná-lo.	Empty group. Right-click a pinned app to add it.
+Grupo	Group
+Editar grupo	Edit group
+Editar modo de trabalho	Edit work mode
+Nome	Name
+Clique num item para tirá-lo.	Click an item to remove it.
+Editar atalho	Edit shortcut
+Nome no dock (opcional)	Name in the dock (optional)
+Parâmetros (ex.: --perfil=2)	Parameters (e.g. --profile=2)
+Trocar ícone…	Change icon…
+Voltar ao ícone original	Back to the original icon
+Salvar	Save
+Modo de trabalho	Work mode
+Ícones e imagens	Icons and images
+Todos	All
+Escolha o ícone	Choose the icon
+Editar	Edit
+Nenhum app em foco	No app in focus
+Novo Explorador de Arquivos	New File Explorer window
+Minimizar	Minimize
+Mostrar no Explorador	Show in File Explorer
+Encerrar	Quit
+Forçar encerramento…	Force quit…
+Só uma área de trabalho	Only one desktop
+Visão de tarefas	Task View
+livres de	free of
+compilação	build
+Este PC	This PC
+Processador	Processor
+Placa de vídeo	Graphics card
+Disco (C:)	Disk (C:)
+Sobre este PC	About This PC
+Configurações do Windows	Windows Settings
+Itens recentes	Recent items
+Reiniciar…	Restart…
+Desligar…	Shut Down…
+Bloquear tela	Lock Screen
+Sair da conta	Sign Out
+Mais informações	More info
+Apps	Apps
+Nada por aqui ainda	Nothing here yet
+Escolha o app. O que não foi salvo nele será perdido.	Choose the app. Anything unsaved in it will be lost.
+Não está respondendo	Not responding
+Reiniciar o computador agora?	Restart the computer now?
+Desligar o computador agora?	Shut down the computer now?
+Forçar o encerramento de	Force quit
+O que não foi salvo será perdido.	Anything unsaved will be lost.
+Forçar encerramento	Force Quit
+Cancelar	Cancel
+Recortar área	Snip an area
+Com caneta e marcador para anotar	With pen and highlighter to annotate
+Tela inteira	Full screen
+Salva em Imagens › Capturas de tela	Saved to Pictures › Screenshots
+Gravar a tela	Record the screen
+Copiar texto da tela	Copy text from the screen
+Selecione a área com o texto	Select the area with the text
+Abrir a Ferramenta de Captura	Open the Snipping Tool
+Captura salva	Screenshot saved
+O Windows não salvou a captura	Windows didn't save the screenshot
+Não deu para ler o texto da imagem	Couldn't read the text in the image
+Nenhum texto encontrado no recorte	No text found in the snip
+Texto copiado	Text copied
+Melhor eficiência de energia	Best power efficiency
+Equilibrado	Balanced
+Melhor desempenho	Best performance
+Carregada	Charged
+Carregando	Charging
+Restam	Remaining
+Na bateria	On battery
+Configurações de energia	Power settings
+Céu limpo	Clear sky
+Poucas nuvens	Few clouds
+Parcialmente nublado	Partly cloudy
+Nublado	Overcast
+Neblina	Fog
+Garoa	Drizzle
+Chuva congelante	Freezing rain
+Chuva fraca	Light rain
+Chuva	Rain
+Chuva forte	Heavy rain
+Neve	Snow
+Tempestade	Thunderstorm
+Tempestade com granizo	Thunderstorm with hail
+Procurando	Searching for
+a sua localização	your location
+Trocando para	Switching to
+NE	NE
+SE	SE
+SO	SW
+NO	NW
+Escolha a cidade	Choose the city
+Nenhuma cidade encontrada	No city found
+máx.	high
+mín.	low
+Agora	Now
+Nascer do sol	Sunrise
+Pôr do sol	Sunset
+Sensação	Feels like
+Umidade	Humidity
+Vento	Wind
+Chuva hoje	Rain today
+Índice UV	UV index
+Atualizado agora	Updated just now
+Buscando o clima…	Fetching the weather…
+Buscar outra cidade (Enter)	Search another city (Enter)
+Usar a minha localização	Use my location
+Atualizar	Refresh
+Previsão completa no navegador	Full forecast in the browser
+(sem título)	(untitled)
+Conectar agenda	Connect calendar
+Agendas	Calendars
+Remover	Remove
+Adicionar outra agenda	Add another calendar
+Cole o link secreto da agenda (formato iCal) e aperte Enter. Botão direito no campo também cola.	Paste the calendar's secret iCal link and press Enter. Right-clicking the field also pastes.
+Nome (opcional, ex.: Trabalho)	Name (optional, e.g. Work)
+Google Agenda	Google Calendar
+No computador: Configurações › clique na sua agenda › Integrar agenda › Endereço secreto no formato iCal.	On a computer: Settings › click your calendar › Integrate calendar › Secret address in iCal format.
+Configurações › Calendário › Calendários compartilhados › Publicar um calendário › link ICS.	Settings › Calendar › Shared calendars › Publish a calendar › ICS link.
+Voltar	Back
+Dia todo	All day
+Fora do período carregado (2 meses para trás, 3 para a frente)	Outside the loaded range (2 months back, 3 ahead)
+Nenhum compromisso neste dia	No events on this day
+Todas as agendas	All calendars
+Clique para ver uma de cada vez	Click to view one at a time
+este é o endereço público; use o "Endereço secreto no formato iCal"	this is the public address; use the "Secret address in iCal format"
+sem resposta	no response
+erro	error
+Amanhã	Tomorrow
+Nenhum compromisso nos próximos dias	No events in the coming days
+Gerenciar agendas	Manage calendars
+agora	now
+em	in
+Nova York	New York
+Chicago	Chicago
+Los Angeles	Los Angeles
+Cidade do México	Mexico City
+São Paulo	São Paulo
+Buenos Aires	Buenos Aires
+Lisboa	Lisbon
+Londres	London
+Paris	Paris
+Berlim	Berlin
+Dubai	Dubai
+Nova Délhi	New Delhi
+Pequim	Beijing
+Tóquio	Tokyo
+Sydney	Sydney
+Auckland	Auckland
+Ontem	Yesterday
+mesma hora	same time
+Novo	New
+Abrir…	Open…
+Imprimir…	Print…
+Desfazer	Undo
+Refazer	Redo
+Recortar	Cut
+Copiar	Copy
+Colar	Paste
+Selecionar tudo	Select All
+Localizar…	Find…

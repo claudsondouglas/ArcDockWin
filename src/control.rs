@@ -15,7 +15,6 @@ use crate::bluetooth::BluetoothPanel;
 use crate::brightness;
 use crate::media::{self, Action};
 use crate::panel::{Card, Event, PanelContent, Tile, Widget, glyph};
-use crate::power::PowerPanel;
 use crate::status::{self, Net};
 use crate::volume::VolumePanel;
 use crate::wallpaper::WallpaperPanel;
@@ -42,8 +41,9 @@ const BRIGHT: u32 = BASE + 8;
 const PREV: u32 = BASE + 9;
 const PLAY: u32 = BASE + 10;
 const NEXT: u32 = BASE + 11;
-const WALL: u32 = BASE + 12;
-const WALL_OPEN: u32 = BASE + 13;
+const DND: u32 = BASE + 12;
+const WALL: u32 = BASE + 13;
+const WALL_OPEN: u32 = BASE + 14;
 const GLYPH_WALL: u16 = 0xE771;
 
 const GLYPH_POWER: u16 = 0xE7E8;
@@ -69,7 +69,8 @@ pub struct ControlCenter {
     wifi: WifiPanel,
     bt: BluetoothPanel,
     volume: VolumePanel,
-    power: PowerPanel,
+    /// Energia: bateria e modo de energia (desligar e reiniciar ficam no menu do sistema).
+    power: crate::topextra::BatteryPanel,
     /// Criado ao abrir (as miniaturas usam a placa de vídeo).
     wallpaper: Option<WallpaperPanel>,
     /// Rede cabeada (só quando não há Wi‑Fi).
@@ -108,14 +109,12 @@ impl ControlCenter {
         let wired = status::network(&status::Wlan::open());
         media::refresh(None);
         brightness::refresh();
-        // Miniaturas dos planos de fundo prontas antes de alguém abrir a galeria.
-        crate::wallpaper::prewarm();
         Self {
             view: View::Main,
             wifi,
             bt: BluetoothPanel::new(),
             volume: VolumePanel::new(),
-            power: PowerPanel { battery: false },
+            power: crate::topextra::BatteryPanel,
             wallpaper: None,
             wired,
         }
@@ -178,9 +177,16 @@ impl ControlCenter {
         let dark = !crate::light_theme();
         let sub = if dark { "Ligado" } else { "Desligado" };
         cards.push(Card::Tile(Tile { glyph: GLYPH_DARK, title: "Modo Escuro".into(), sub: sub.into(), on: dark, toggle: DARK, open: DARK }));
+        if crate::extras::on("bar_dnd")
+            && let Some(on) = crate::topextra::dnd()
+        {
+            let sub = if on { "Ligado" } else { "Desligado" };
+            cards.push(Card::Tile(Tile { glyph: 0xE708, title: "Não incomodar".into(), sub: sub.into(), on, toggle: DND, open: DND }));
+        }
+        let mode = crate::topextra::power_mode_name();
         let (g, sub) = match status::battery() {
             Some(b) => (status::battery_glyph(&b), format!("Bateria {}%", b.percent)),
-            None => (GLYPH_POWER, "Desligar, reiniciar…".into()),
+            None => (GLYPH_POWER, mode.unwrap_or_else(|| "Modo de energia".into())),
         };
         cards.push(Card::Tile(Tile { glyph: g, title: "Energia".into(), sub, on: false, toggle: POWER, open: POWER }));
 
@@ -261,6 +267,11 @@ impl PanelContent for ControlCenter {
             Event::Click(BT) => {
                 let on = self.bt.summary().0 == Some(true);
                 return self.bt.set_on(!on);
+            }
+            Event::Click(DND) => {
+                let on = crate::topextra::dnd() == Some(true);
+                crate::topextra::set_dnd(!on);
+                return true;
             }
             Event::Click(DARK) => {
                 set_dark(crate::light_theme());
