@@ -87,6 +87,9 @@ pub fn tr(source: &str) -> String {
     if let Some(count) = source.strip_suffix(" resultado") {
         return format!("{count} 個結果");
     }
+    if let Some(n) = source.strip_prefix("Atualizado há ").and_then(|s| s.strip_suffix(" min")) {
+        return format!("{n} 分鐘前更新");
+    }
     if let Some(count) = source.strip_suffix(" resultados") {
         return format!("{count} 個結果");
     }
@@ -124,6 +127,9 @@ fn tr_en(source: &str) -> String {
     if let Some(count) = source.strip_suffix(" resultado") {
         return format!("{count} result");
     }
+    if let Some(n) = source.strip_prefix("Atualizado há ").and_then(|s| s.strip_suffix(" min")) {
+        return format!("Updated {n} min ago");
+    }
     if let Some(count) = source
         .strip_prefix("Fechar ")
         .and_then(|s| s.strip_suffix(" janelas"))
@@ -152,6 +158,7 @@ mod tests {
         assert_eq!(tr_en("Fechar 3 janelas"), "Close 3 windows");
         assert_eq!(tr_en("2 resultados"), "2 results");
         assert_eq!(tr_en("Bateria 80%"), "Battery 80%");
+        assert_eq!(tr_en("Atualizado há 5 min"), "Updated 5 min ago");
         // toda chave do zh-TW tem tradução em inglês
         for line in include_str!("../locales/zh-TW.tsv").lines() {
             let key = line.split('\t').next().unwrap();

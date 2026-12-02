@@ -123,6 +123,15 @@ pub fn set_dock_padding(px: f32) {
     set("dock_padding", px.round().to_string());
 }
 
+/// Espaço extra só nas pontas do dock, sem mudar a altura.
+pub fn dock_side_padding() -> f32 {
+    number("dock_side_padding", 0.0, 0.0, 32.0).round()
+}
+
+pub fn set_dock_side_padding(px: f32) {
+    set("dock_side_padding", px.round().to_string());
+}
+
 /// Espaço entre um ícone e outro.
 pub fn icon_gap() -> f32 {
     number("icon_gap", 9.0, 0.0, 24.0).round()
@@ -305,9 +314,29 @@ pub enum Module {
     /// Idioma de entrada (layout de teclado) do app em foco; o clique troca de layout.
     /// Só aparece com 2+ layouts instalados.
     Keyboard,
-    /// Bateria (glifo e %) e o menu de energia: bloquear, suspender, sair, reiniciar e
-    /// desligar. Sem bateria, só o botão de energia.
-    Power,
+    /// Menu do sistema (logo do Windows na ponta esquerda): Sobre este PC, recentes,
+    /// forçar encerramento e energia.
+    Menu,
+    /// Nome do app em foco, em negrito; o clique abre o menu do app.
+    App,
+    /// Nome da área de trabalho virtual atual; clique ou roda troca.
+    Space,
+    /// Histórico da área de transferência, coletor de cores e timer de foco.
+    Tools,
+    /// Captura de tela (Ferramenta de Captura).
+    Shot,
+    /// Clima (Open-Meteo, sem conta).
+    Weather,
+    /// Próximo compromisso (link iCal privado da agenda).
+    Event,
+    /// Bateria (só em notebook).
+    Battery,
+    /// Central de notificações (Win+N), com o número de avisos.
+    Notify,
+    /// Volume: clique abre o som, a roda muda, o botão do meio silencia.
+    Volume,
+    /// Bateria dos periféricos Bluetooth (mouse, fones, teclado).
+    Peripherals,
 }
 
 /// Zona da barra: a ordem dos módulos vale dentro de cada uma.
@@ -340,7 +369,11 @@ impl Zone {
 }
 
 impl Module {
-    pub const ALL: [Module; 9] = [
+    pub const ALL: [Module; 19] = [
+        // Os da esquerda antes do CPU/RAM: com a mesma ordem gravada, o índice decide.
+        Module::Menu,
+        Module::App,
+        Module::Space,
         Module::Stats,
         Module::Clock,
         Module::Tray,
@@ -349,7 +382,14 @@ impl Module {
         Module::Codex,
         Module::Desktop,
         Module::Keyboard,
-        Module::Power,
+        Module::Tools,
+        Module::Shot,
+        Module::Weather,
+        Module::Event,
+        Module::Battery,
+        Module::Notify,
+        Module::Volume,
+        Module::Peripherals,
     ];
 
     fn key(self) -> &'static str {
@@ -362,7 +402,17 @@ impl Module {
             Module::Codex => "codex",
             Module::Desktop => "desktop",
             Module::Keyboard => "keyboard",
-            Module::Power => "power",
+            Module::Menu => "menu",
+            Module::App => "app",
+            Module::Space => "space",
+            Module::Tools => "tools",
+            Module::Shot => "shot",
+            Module::Weather => "weather",
+            Module::Event => "event",
+            Module::Battery => "battery",
+            Module::Notify => "notify",
+            Module::Volume => "volume",
+            Module::Peripherals => "peripherals",
         }
     }
 
@@ -377,7 +427,17 @@ impl Module {
             Module::Codex => "Uso do Codex",
             Module::Desktop => "Mostrar área de trabalho",
             Module::Keyboard => "Idioma do teclado",
-            Module::Power => "Bateria e energia",
+            Module::Menu => "Menu do sistema",
+            Module::App => "App em foco",
+            Module::Space => "Área de trabalho virtual",
+            Module::Tools => "Ferramentas",
+            Module::Shot => "Captura de tela",
+            Module::Weather => "Clima",
+            Module::Event => "Próximo compromisso",
+            Module::Battery => "Bateria",
+            Module::Notify => "Notificações",
+            Module::Volume => "Volume",
+            Module::Peripherals => "Bateria dos periféricos",
         }
     }
 
@@ -389,7 +449,13 @@ impl Module {
             Module::Codex => "Codex",
             Module::Desktop => "Área de trabalho",
             Module::Keyboard => "Teclado",
-            Module::Power => "Energia",
+            Module::Menu => "Menu",
+            Module::App => "App",
+            Module::Space => "Desktop",
+            Module::Shot => "Captura",
+            Module::Event => "Agenda",
+            Module::Notify => "Avisos",
+            Module::Peripherals => "Periféricos",
             m => m.label(),
         }
     }
@@ -403,7 +469,12 @@ impl Module {
             Module::Control => (Zone::Right, 1),
             Module::Desktop => (Zone::Right, 2),
             // Depois da bandeja e antes da Central, como na barra de tarefas do Windows.
-            Module::Claude | Module::Codex | Module::Keyboard | Module::Power => (Zone::Right, 0),
+            Module::Claude | Module::Codex | Module::Keyboard => (Zone::Right, 0),
+            Module::Menu | Module::App | Module::Space => (Zone::Left, 0),
+            Module::Event => (Zone::Center, 1),
+            Module::Tools | Module::Shot | Module::Weather | Module::Battery | Module::Volume | Module::Peripherals => (Zone::Right, 0),
+            // Na ponta direita, como no macOS.
+            Module::Notify => (Zone::Right, 99),
         }
     }
 }
@@ -437,7 +508,20 @@ pub fn modules() -> Vec<Slot> {
         .map(|(i, m)| {
             let legacy_on = match m {
                 Module::Stats => legacy,
-                Module::Claude | Module::Codex => false,
+                // Os que precisam de algo do usuário (conta, link, local) e os módulos novos
+                // (além do Menu do sistema e da Bateria, que substituem o antigo "Energia")
+                // começam desligados.
+                Module::Claude
+                | Module::Codex
+                | Module::Tools
+                | Module::Shot
+                | Module::Weather
+                | Module::Event
+                | Module::Peripherals
+                | Module::App
+                | Module::Space
+                | Module::Notify
+                | Module::Volume => false,
                 _ => true,
             };
             let (zone, order, on) = parse_slot(m, get(&format!("mod.{}", m.key())).as_deref(), legacy_on);
@@ -505,4 +589,29 @@ pub fn auto_update() -> bool {
 
 pub fn set_auto_update(on: bool) {
     set_flag("auto_update", on);
+}
+
+/// Valor cru de uma chave (opções extras, `extras.rs`).
+pub fn raw(key: &str) -> Option<String> {
+    get(key)
+}
+
+pub fn set_raw(key: &str, value: String) {
+    set(key, value);
+}
+
+/// Registro de diagnóstico: debug.log na pasta do dock.
+pub fn debug_log(msg: &str) {
+    // Ligado pelo arquivo `debug.on` na pasta do dock (lido uma vez) ou por `debug_log=1`.
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let on = *ON.get_or_init(|| crate::apps::config_path().with_file_name("debug.on").exists());
+    if !on && get("debug_log").as_deref() != Some("1") {
+        return;
+    }
+    use std::io::Write;
+    let path = crate::apps::config_path().with_file_name("debug.log");
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+        let _ = writeln!(f, "{t} {msg}");
+    }
 }
