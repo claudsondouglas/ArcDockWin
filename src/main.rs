@@ -7,6 +7,18 @@ mod colordb;
 mod config;
 mod control;
 mod drag;
+mod droptarget;
+mod extras;
+mod heal;
+mod musicbar;
+mod peek;
+mod progress;
+mod shake;
+mod picker;
+mod tools;
+mod clipboard;
+mod zones;
+mod quicklook;
 mod bluetooth;
 mod brightness;
 mod calendar;
@@ -57,7 +69,7 @@ use windows::core::BOOL;
 use windows::Win32::Foundation::{FALSE, TRUE};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_DWORD, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW};
+use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW};
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForMonitor, GetDpiForSystem, MDT_EFFECTIVE_DPI,
     SetProcessDpiAwarenessContext,
@@ -95,6 +107,22 @@ const MENU_LOCATION: usize = 7;
 const MENU_MORE: usize = 8;
 const MENU_UPDATE: usize = 9;
 const MENU_SEP: usize = 10;
+const MENU_EDIT: usize = 11;
+const MENU_NEW_GROUP: usize = 12;
+const MENU_NEW_MODE: usize = 13;
+const MENU_UNGROUP: usize = 14;
+const MENU_RUN: usize = 15;
+/// Submenu "Ferramentas no dock" (opção e nome).
+const MENU_TOOLS: usize = 300;
+const MENU_TOOL_KEYS: [(&str, &str); 5] = [
+    ("tool_shelf", "Prateleira (ao soltar arquivos)"),
+    ("tool_clip", "Área de transferência"),
+    ("tool_picker", "Coletor de cores"),
+    ("tool_timer", "Timer de foco"),
+    ("tool_music", "Música (quadro ao lado do dock)"),
+];
+/// Grupos e modos existentes no submenu "Adicionar a…".
+const MENU_TO_GROUP: usize = 200;
 /// Itens das janelas do app: MENU_WINDOW + índice.
 const MENU_WINDOW: usize = 100;
 const WM_MOUSELEAVE: u32 = 0x02A3;
@@ -281,14 +309,8 @@ impl Dock {
 
 /// Downloads e Lixeira conforme as opções (separado do `Dock` para não emprestá-lo inteiro).
 fn visible_stacks(items: &[App]) -> &[App] {
-    {
-        match (config::show_downloads(), config::show_trash()) {
-            (true, true) => items,
-            (true, false) => &items[..1],
-            (false, true) => &items[1..],
-            (false, false) => &[],
-        }
-    }
+    // A lista já vem só com os itens ligados (stacks::wanted).
+    items
 }
 
 impl Dock {
@@ -320,7 +342,10 @@ impl Dock {
             self.icon_size = size;
             apps::reload_icons(&mut self.apps, size);
             self.stacks = stacks::Stacks::new(size);
+        } else if self.stacks.wanted != stacks::wanted() {
+            self.stacks = stacks::Stacks::new(self.icon_size);
         }
+        drop_target(self.hwnd);
         self.glass_rect = None;
         self.appbar_sync();
         self.edge_tick();
@@ -380,6 +405,23 @@ impl Dock {
         Some((s.source.clone(), self.menu_anchor(i)?))
     }
 
+    /// Item da ponta sob o mouse; na grade de ferramentas, a ferramenta do quadrante.
+    fn stack_pick(&self, x: f32, y: f32) -> Option<(String, POINT)> {
+        let i = self.hit(x)?;
+        let (src, anchor) = self.stack_at(i)?;
+        if src != tools::GRID {
+            return Some((src, anchor));
+        }
+        let slots = self.slots();
+        let slot = slots.get(i)?;
+        let (_, _, _, b) = render::box_rect(&slots, &self.m, self.pixmap.height() as f32)?;
+        let top = b as f32 - self.m.pad - slot.size;
+        let (rx, ry) = ((x - slot.x) / slot.size, (y - top) / slot.size);
+        let list = tools::grid_tools();
+        let k = if list.len() <= 2 { (ry >= 0.5) as usize } else { (ry >= 0.5) as usize * 2 + (rx >= 0.5) as usize };
+        Some((list.get(k)?.to_string(), anchor))
+    }
+
     fn refresh(&mut self) -> bool {
         self.refresh_some(true, true)
     }
@@ -430,7 +472,15 @@ impl Dock {
         let focus = self.apps.iter().position(|a| a.windows.contains(&fg));
         let items: Vec<&App> = self.apps.iter().chain(visible_stacks(&self.stacks.items)).collect();
         render::draw(&mut self.pixmap, &slots, &seps, &items, &self.m, &self.theme, self.hover, focus, self.animating);
-        self.update_glass(render::box_rect(&slots, &self.m, self.pixmap.height() as f32));
+        let rect = render::box_rect(&slots, &self.m, self.pixmap.height() as f32);
+        self.update_glass(if self.theme.minimal { None } else { rect });
+        // Ilhas: vidros separados, em coordenadas da janela de vidro.
+        if let (Some(fx), Some((bl, _, _, _))) = (&self.glass_fx, rect) {
+            let isl = render::islands(&slots, &seps, &self.m, self.pixmap.height() as f32);
+            let parts: Vec<(i32, i32)> = isl.iter().map(|&(l, _, r, _)| (l - bl, r - l)).collect();
+            let h = isl.first().map(|&(_, t, _, b)| (b - t) as f32).unwrap_or(0.0);
+            fx.set_islands(&parts, h, self.m.radius);
+        }
 
         // RGBA (tiny-skia) -> BGRA (GDI), ambos com alfa pré-multiplicado.
         let src = self.pixmap.data();
@@ -491,8 +541,17 @@ impl Dock {
             unsafe {
                 let _ = ShowWindow(self.glass, SW_HIDE);
             }
+            if self.primary {
+                musicbar::anchor(None, self.scale, false);
+            }
             return;
         };
+        // Quadro da música ao lado do dock principal: acompanha o dock aparecendo e sumindo.
+        if self.primary {
+            let off = self.offset();
+            let r = RECT { left: self.pos.x + l, top: self.pos.y + t + off, right: self.pos.x + r, bottom: self.pos.y + b + off };
+            musicbar::anchor(Some(r), self.scale, !self.animating);
+        }
         let (w, h) = (r - l, b - t);
         if let Some(fx) = &self.glass_fx {
             fx.resize(w as f32, h as f32);
@@ -620,19 +679,24 @@ impl Dock {
     /// Decide se o dock deve aparecer ou sumir (chamado a cada ~50 ms).
     fn edge_tick(&mut self) {
         let now = Instant::now();
+        // App em tela cheia (jogo, vídeo, F11) no monitor do dock: nem a borda nem o modo
+        // barra de tarefas revelam o dock, como a barra do Windows (e a barra de cima).
+        let fullscreen = crate::extras::on("dock_fullscreen") && self.fullscreen_app();
         // Com a pilha da Downloads aberta o dock fica à vista (como no macOS).
         // Modo barra de tarefas: sempre à vista, como a barra do Windows.
-        if !config::autohide()
-            || config::taskbar_mode()
+        if (!fullscreen
+            && (!config::autohide()
+                || config::taskbar_mode()
+                || self.at_edge()
+                || self.mouse_over()
+                || !self.covered()))
             || self.tracking
             || self.drag.busy()
             || MENU_OPEN.load(Ordering::Relaxed)
             || minimize::busy()
             || panel::is_open("downloads")
             || preview::is_open()
-            || self.at_edge()
-            || self.mouse_over()
-            || !self.covered()
+            || (self.primary && musicbar::hovered())
         {
             self.last_inside = Some(now);
         }
@@ -647,6 +711,24 @@ impl Dock {
                 self.set_hover(0.0);
             }
             self.start_anim();
+        }
+    }
+
+    /// A janela em primeiro plano ocupa o monitor do dock inteiro, sem ser só maximizada?
+    fn fullscreen_app(&self) -> bool {
+        unsafe {
+            let fg = GetForegroundWindow();
+            if fg.0.is_null() || fg == self.hwnd || fg == self.glass || fg == GetShellWindow() {
+                return false;
+            }
+            // A área de trabalho também cobre o monitor.
+            let mut buf = [0u16; 16];
+            let n = GetClassNameW(fg, &mut buf).max(0) as usize;
+            if matches!(String::from_utf16_lossy(&buf[..n]).as_str(), "Progman" | "WorkerW") {
+                return false;
+            }
+            let mut r = RECT::default();
+            GetWindowRect(fg, &mut r).is_ok() && covers_monitor(r, self.monitor_bounds, IsZoomed(fg).as_bool())
         }
     }
 
@@ -700,8 +782,8 @@ impl Dock {
             .flatten()
             .filter(|_| !preview::is_open() && !MENU_OPEN.load(Ordering::Relaxed));
         let shown = item.and_then(|i| {
-            let source = self.apps.get(i).or_else(|| self.stack_items().get(i - self.apps.len()))?.source.clone();
-            Some((apps::display_name(&source), self.menu_anchor(i)?))
+            let a = self.apps.get(i).or_else(|| self.stack_items().get(i - self.apps.len()))?;
+            Some((apps::item_name(a), self.menu_anchor(i)?))
         });
         match shown {
             Some((name, anchor)) => tooltip::show(&name, anchor, self.scale, self.theme.light),
@@ -745,6 +827,36 @@ struct CoverSearch {
 }
 
 /// Marca `hit` e para a busca na primeira janela visível que encosta no retângulo.
+/// Tela cheia = a janela cobre o monitor todo. Uma maximizada também passa das bordas
+/// (as bordas invisíveis de redimensionar), por isso fica de fora.
+fn covers_monitor(r: RECT, monitor: RECT, zoomed: bool) -> bool {
+    !zoomed && r.left <= monitor.left && r.top <= monitor.top && r.right >= monitor.right && r.bottom >= monitor.bottom
+}
+
+#[cfg(test)]
+mod fullscreen_tests {
+    use super::*;
+
+    const MON: RECT = RECT { left: 0, top: 0, right: 1920, bottom: 1080 };
+
+    #[test]
+    fn jogo_em_tela_cheia_conta() {
+        assert!(covers_monitor(MON, MON, false));
+    }
+
+    #[test]
+    fn maximizada_nao_conta() {
+        let r = RECT { left: -8, top: -8, right: 1928, bottom: 1088 };
+        assert!(!covers_monitor(r, MON, true));
+    }
+
+    #[test]
+    fn janela_menor_e_outro_monitor_nao_contam() {
+        assert!(!covers_monitor(RECT { left: 100, top: 100, right: 1200, bottom: 900 }, MON, false));
+        assert!(!covers_monitor(RECT { left: 1920, top: 0, right: 3840, bottom: 1080 }, MON, false));
+    }
+}
+
 unsafe extern "system" fn cover_proc(hwnd: HWND, lp: LPARAM) -> BOOL {
     unsafe {
         let s = &mut *(lp.0 as *mut CoverSearch);
@@ -807,6 +919,120 @@ fn dib(w: i32, h: i32) -> (HGDIOBJ, *mut u8) {
 /// Aplica as opções do dock mudadas nas Configurações (ver `Dock::apply_settings`).
 pub fn apply_settings(reload: bool) {
     with_docks(|d| d.apply_settings(reload));
+}
+
+/// Ícones das ferramentas mudaram (tempo do timer, capa da música, prateleira...).
+pub fn refresh_tools() {
+    with_docks(|d| {
+        d.stacks.reload_tools();
+        d.redraw();
+    });
+}
+
+/// Progresso de algum app mudou: redesenha os docks.
+pub fn refresh_progress() {
+    with_docks(|d| d.redraw());
+}
+
+/// Escala do monitor principal (tamanho dos ícones nos painéis).
+pub fn panel_scale() -> f32 {
+    unsafe { windows::Win32::UI::HiDpi::GetDpiForSystem() as f32 / 96.0 }
+}
+
+/// Aceita arquivos soltos no dock só com a opção (ou a prateleira) ligada.
+fn drop_target(hwnd: HWND) {
+    let on = extras::on("pin_drop") || extras::on("tool_shelf");
+    // Só refaz o registro quando muda (apply_settings roda muitas vezes).
+    if DROP_ON.with(|d| d.borrow().iter().any(|(h, v)| *h == hwnd.0 as isize && *v == on)) {
+        return;
+    }
+    DROP_ON.with(|d| {
+        let mut d = d.borrow_mut();
+        d.retain(|(h, _)| *h != hwnd.0 as isize);
+        d.push((hwnd.0 as isize, on));
+    });
+    droptarget::set(hwnd, on);
+    unsafe {
+        if on {
+            // Arrastar de um Explorador comum para o dock (mesmo nível de permissão).
+            use windows::Win32::UI::WindowsAndMessaging::{ChangeWindowMessageFilterEx, MSGFLT_ALLOW};
+            for m in [WM_DROPFILES, 0x0049 /* WM_COPYGLOBALDATA */] {
+                let _ = ChangeWindowMessageFilterEx(hwnd, m, MSGFLT_ALLOW, None);
+            }
+        }
+    }
+}
+
+thread_local! {
+    /// Docks com o arrastar de arquivos registrado (janela, ligado).
+    static DROP_ON: RefCell<Vec<(isize, bool)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Arquivos soltos (OLE, droptarget.rs) no ponto `pt` da janela do dock.
+pub fn dropped_files(hwnd: HWND, files: Vec<std::path::PathBuf>, pt: POINT) {
+    handle_drop(hwnd, files, pt);
+}
+
+/// Arquivos soltos no dock: no ícone de um app, abre com ele; na prateleira, guarda; numa
+/// pasta fixada, abre a pasta; fora dos ícones, fixa os programas, atalhos e pastas.
+unsafe fn dropped(hwnd: HWND, wp: WPARAM) {
+    use windows::Win32::UI::Shell::{DragFinish, DragQueryFileW, DragQueryPoint, HDROP};
+    unsafe {
+        let drop = HDROP(wp.0 as _);
+        let n = DragQueryFileW(drop, u32::MAX, None);
+        let mut files: Vec<std::path::PathBuf> = Vec::new();
+        for i in 0..n {
+            let mut buf = [0u16; 1024];
+            let len = DragQueryFileW(drop, i, Some(&mut buf)) as usize;
+            files.push(String::from_utf16_lossy(&buf[..len]).into());
+        }
+        let mut pt = POINT::default();
+        let _ = DragQueryPoint(drop, &mut pt);
+        DragFinish(drop);
+        handle_drop(hwnd, files, pt);
+    }
+}
+
+fn handle_drop(hwnd: HWND, files: Vec<std::path::PathBuf>, pt: POINT) {
+    {
+        if files.is_empty() {
+            return;
+        }
+        let target = with_dock(hwnd, |d| {
+            let i = d.hit(pt.x as f32)?;
+            let a = d.apps.get(i).or_else(|| d.stack_items().get(i - d.apps.len()))?;
+            Some((a.source.clone(), a.args.clone()))
+        })
+        .flatten();
+        let quoted = files.iter().map(|f| format!("\"{}\"", f.to_string_lossy())).collect::<Vec<_>>().join(" ");
+        match target {
+            Some((src, _)) if src == tools::SHELF => tools::shelf_add(&files),
+            Some((src, _)) if src == stacks::TRASH || src == stacks::DOWNLOADS || src == apps::START => {}
+            Some((src, _)) if apps::is_group(&src) || apps::is_mode(&src) || tools::is_tool(&src) => {}
+            Some((src, args)) if extras::on("pin_drop") => {
+                let args = if args.is_empty() { quoted } else { format!("{args} {quoted}") };
+                apps::launch(&src, &args);
+            }
+            None => {
+                // Programas e atalhos: fixa. O resto (arquivos e, com a prateleira ligada,
+                // pastas) vai para a prateleira, que aparece no dock ao receber algo.
+                let shelf = extras::on("tool_shelf");
+                let program = |f: &std::path::PathBuf| {
+                    let e = f.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+                    ["exe", "lnk", "url", "bat", "cmd"].contains(&e.as_str()) || (!shelf && f.is_dir())
+                };
+                let (pins, rest): (Vec<_>, Vec<_>) = files.into_iter().partition(program);
+                if extras::on("pin_drop") && !pins.is_empty() {
+                    apps::append_lines(&pins.iter().map(|f| f.to_string_lossy().into_owned()).collect::<Vec<_>>());
+                    reload_pins();
+                }
+                if shelf && !rest.is_empty() {
+                    tools::shelf_add(&rest);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Recria as barras quando a topologia de monitores ou a opção de exibição muda.
@@ -1075,6 +1301,8 @@ pub fn set_topbar_enabled(on: bool) {
         tray::stop();
         topbar::destroy();
     }
+    // As ferramentas voltam para o dock (ou saem dele) junto com a barra.
+    apply_settings(false);
 }
 
 /// Liga ou desliga o modo barra de tarefas: refaz as métricas e a reserva da borda de baixo.
@@ -1183,7 +1411,27 @@ pub fn light_theme() -> bool {
 }
 
 /// Cor de destaque do Windows (no registro vem como ABGR).
-fn accent_color() -> Option<[u8; 4]> {
+pub fn accent_color() -> Option<[u8; 4]> {
+    // A paleta de destaque do Windows (8 tons, do mais claro ao mais escuro): os apps nativos usam
+    // o "claro 2" no tema escuro e o "escuro 1" no claro. O AccentColor do DWM pode estar preto
+    // (cor da barra de título) mesmo com outro destaque escolhido, então fica só de reserva.
+    let mut pal = [0u8; 32];
+    let mut size = pal.len() as u32;
+    let ok = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent"),
+            w!("AccentPalette"),
+            RRF_RT_REG_BINARY,
+            None,
+            Some(pal.as_mut_ptr() as *mut c_void),
+            Some(&mut size),
+        )
+    };
+    if ok.is_ok() && size >= 32 {
+        let i = if light_theme() { 4 } else { 1 } * 4;
+        return Some([pal[i], pal[i + 1], pal[i + 2], 255]);
+    }
     let mut value: u32 = 0;
     let mut size = size_of::<u32>() as u32;
     let ok = unsafe {
@@ -1251,10 +1499,73 @@ unsafe extern "system" fn on_window_change(
 /// Menu do botão direito: com `target` (key, source, fixado, janelas, separador depois), as
 /// opções do app; sempre "Sair".
 /// `anchor`: ponto acima do centro do ícone onde o menu se apoia (sem ícone, abre no mouse).
-unsafe fn context_menu(hwnd: HWND, target: Option<(String, String, bool, Vec<HWND>, bool)>, anchor: Option<POINT>) {
+/// Cópia do item fixado `key` (args, nome, membros) para os painéis de edição.
+fn pinned_copy(hwnd: HWND, key: &str) -> Option<App> {
+    with_dock(hwnd, |d| {
+        d.apps.iter().find(|a| a.key == key).map(|a| App {
+            source: a.source.clone(),
+            key: a.key.clone(),
+            pinned: a.pinned,
+            args: a.args.clone(),
+            label: a.label.clone(),
+            members: a.members.clone(),
+            ..Default::default()
+        })
+    })
+    .flatten()
+}
+
+/// Menu de um grupo ou modo de trabalho.
+unsafe fn group_menu(hwnd: HWND, key: &str, source: &str, anchor: Option<POINT>) {
     unsafe {
         let Ok(menu) = CreatePopupMenu() else { return };
+        let add = |id: usize, t: &str| {
+            let t = HSTRING::from(crate::i18n::tr(t));
+            let _ = AppendMenuW(menu, MF_STRING, id, &t);
+        };
+        let group = apps::is_group(source);
+        add(MENU_RUN, if group { "Abrir todos" } else { "Abrir os apps do modo" });
+        add(MENU_EDIT, "Editar…");
+        if group {
+            add(MENU_UNGROUP, "Desfazer grupo");
+        }
+        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+        add(MENU_PIN, "Remover do dock");
+        let pt = anchor.unwrap_or_else(|| {
+            let mut p = POINT::default();
+            let _ = GetCursorPos(&mut p);
+            p
+        });
+        let _ = SetForegroundWindow(hwnd);
+        MENU_OPEN.store(true, Ordering::Relaxed);
+        let cmd = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN | TPM_CENTERALIGN, pt.x, pt.y, None, hwnd, None);
+        MENU_OPEN.store(false, Ordering::Relaxed);
+        let _ = DestroyMenu(menu);
+        let Some(a) = pinned_copy(hwnd, key) else { return };
+        match cmd.0 as usize {
+            MENU_RUN => a.members.iter().for_each(|m| apps::launch(apps::line_source(&m.replace(';', "|")), "")),
+            MENU_EDIT => tools::edit(&a, pt),
+            MENU_UNGROUP => tools::ungroup(&a),
+            MENU_PIN => {
+                apps::replace_line(&a.source, None);
+                reload_pins();
+            }
+            _ => {}
+        }
+    }
+}
+
+unsafe fn context_menu(hwnd: HWND, target: Option<(String, String, bool, Vec<HWND>, bool)>, anchor: Option<POINT>) {
+    unsafe {
+        if let Some((key, source, ..)) = &target
+            && (apps::is_group(source) || apps::is_mode(source))
+        {
+            group_menu(hwnd, key, source, anchor);
+            return;
+        }
+        let Ok(menu) = CreatePopupMenu() else { return };
         let fg = GetForegroundWindow();
+        let groups = tools::groups();
         if let Some((_, source, pinned, windows, sep)) = &target {
             if windows.len() >= 2 {
                 for (k, &win) in windows.iter().enumerate() {
@@ -1283,6 +1594,25 @@ unsafe fn context_menu(hwnd: HWND, target: Option<(String, String, bool, Vec<HWN
                 let text = if *sep { "Remover separador depois" } else { "Adicionar separador depois" };
                 let text = HSTRING::from(crate::i18n::tr(text));
                 let _ = AppendMenuW(menu, MF_STRING, MENU_SEP, &text);
+                let text = HSTRING::from(crate::i18n::tr("Editar atalho…"));
+                let _ = AppendMenuW(menu, MF_STRING, MENU_EDIT, &text);
+                // Submenus "Adicionar a um grupo" e "Adicionar a um modo de trabalho".
+                for (mode, new_id, title, new_text) in [
+                    (false, MENU_NEW_GROUP, "Adicionar a um grupo", "Novo grupo"),
+                    (true, MENU_NEW_MODE, "Adicionar a um modo de trabalho", "Novo modo de trabalho"),
+                ] {
+                    let Ok(sub) = CreatePopupMenu() else { continue };
+                    for (k, (src, name)) in groups.iter().enumerate() {
+                        if apps::is_mode(src) == mode {
+                            let _ = AppendMenuW(sub, MF_STRING, MENU_TO_GROUP + k, &HSTRING::from(name.as_str()));
+                        }
+                    }
+                    if groups.iter().any(|(src, _)| apps::is_mode(src) == mode) {
+                        let _ = AppendMenuW(sub, MF_SEPARATOR, 0, PCWSTR::null());
+                    }
+                    let _ = AppendMenuW(sub, MF_STRING, new_id, &HSTRING::from(crate::i18n::tr(new_text)));
+                    let _ = AppendMenuW(menu, MF_POPUP, sub.0 as usize, &HSTRING::from(crate::i18n::tr(title)));
+                }
             }
             match windows.len() {
                 0 => {}
@@ -1300,6 +1630,14 @@ unsafe fn context_menu(hwnd: HWND, target: Option<(String, String, bool, Vec<HWN
         if matches!(update::status(), update::Status::Available(_)) {
             let text = HSTRING::from(crate::i18n::tr("Atualizar o ArcDockWin"));
             let _ = AppendMenuW(menu, MF_STRING, MENU_UPDATE, &text);
+        }
+        // Ferramentas: ligar e desligar direto do dock.
+        if let Ok(sub) = CreatePopupMenu() {
+            for (k, (key, name)) in MENU_TOOL_KEYS.iter().enumerate() {
+                let flags = if extras::on(key) { MF_STRING | MF_CHECKED } else { MF_STRING };
+                let _ = AppendMenuW(sub, flags, MENU_TOOLS + k, &HSTRING::from(crate::i18n::tr(name)));
+            }
+            let _ = AppendMenuW(menu, MF_POPUP, sub.0 as usize, &HSTRING::from(crate::i18n::tr("Ferramentas no dock")));
         }
         let settings = HSTRING::from(crate::i18n::tr("Configurações…"));
         let _ = AppendMenuW(menu, MF_STRING, MENU_SETTINGS, &settings);
@@ -1335,6 +1673,12 @@ unsafe fn context_menu(hwnd: HWND, target: Option<(String, String, bool, Vec<HWN
             let _ = DestroyWindow(hwnd);
             return;
         }
+        if (MENU_TOOLS..MENU_TOOLS + MENU_TOOL_KEYS.len()).contains(&cmd) {
+            if let Some(i) = extras::index(MENU_TOOL_KEYS[cmd - MENU_TOOLS].0) {
+                extras::toggle(i);
+            }
+            return;
+        }
         if cmd == MENU_SETTINGS {
             settings::open();
             return;
@@ -1345,6 +1689,22 @@ unsafe fn context_menu(hwnd: HWND, target: Option<(String, String, bool, Vec<HWN
         }
         let Some((key, source, pinned, windows, _)) = target else { return };
         match cmd {
+            MENU_EDIT => {
+                if let Some(a) = pinned_copy(hwnd, &key) {
+                    tools::edit(&a, pt);
+                }
+                return;
+            }
+            MENU_NEW_GROUP | MENU_NEW_MODE => {
+                tools::new_group(&source, cmd == MENU_NEW_MODE);
+                return;
+            }
+            c if (MENU_TO_GROUP..MENU_TO_GROUP + 100).contains(&c) => {
+                if let Some((g, _)) = groups.get(c - MENU_TO_GROUP) {
+                    tools::add_to_group(&source, g);
+                }
+                return;
+            }
             MENU_NEW => {
                 ShellExecuteW(None, w!("open"), &HSTRING::from(&source), None, None, SW_SHOWNORMAL);
                 return;
@@ -1423,14 +1783,18 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 LRESULT(0)
             }
             WM_MOUSEACTIVATE => LRESULT(MA_NOACTIVATE as isize),
+            WM_DROPFILES => {
+                dropped(hwnd, wp);
+                LRESULT(0)
+            }
             WM_MOUSEMOVE => {
-                // App com 2+ janelas sob o mouse: a prévia delas abre depois de uma pequena espera.
+                // App com janelas abertas sob o mouse (2+, ou 1 com a opção ligada): a prévia delas abre depois de uma pequena espera.
                 let preview_target = with_dock(hwnd, |d| {
                     if d.drag.busy() {
                         return None;
                     }
                     let i = d.hit(mouse_x(lp))?;
-                    let app = d.apps.get(i).filter(|a| a.windows.len() >= 2)?;
+                    let app = d.apps.get(i).filter(|a| a.windows.len() >= preview::min_windows())?;
                     Some(preview::Target { key: app.key.clone(), windows: app.windows.clone(), anchor: d.menu_anchor(i)? })
                 })
                 .flatten();
@@ -1550,7 +1914,7 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                     return LRESULT(0);
                 }
                 // Pilhas da ponta (Downloads, Lixeira).
-                if let Some((source, anchor)) = with_dock(hwnd, |d| d.stack_at(d.hit(mouse_x(lp))?)).flatten() {
+                if let Some((source, anchor)) = with_dock(hwnd, |d| d.stack_pick(mouse_x(lp), mouse_y(lp))).flatten() {
                     stacks::click(&source, anchor);
                     return LRESULT(0);
                 }
@@ -1559,18 +1923,42 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                         d.redraw();
                     }
                     // get: depois do refresh o índice pode cair numa pilha.
-                    d.hit(mouse_x(lp)).and_then(|i| d.apps.get(i)).map(|a| (a.source.clone(), a.windows.clone()))
+                    let i = d.hit(mouse_x(lp))?;
+                    let a = d.apps.get(i)?;
+                    let copy = App {
+                        source: a.source.clone(),
+                        windows: a.windows.clone(),
+                        args: a.args.clone(),
+                        label: a.label.clone(),
+                        members: a.members.clone(),
+                        ..Default::default()
+                    };
+                    Some((copy, d.menu_anchor(i)))
                 })
                 .flatten();
-                if let Some((source, windows)) = target {
-                    apps::activate(&source, &windows);
+                if let Some((a, anchor)) = target {
+                    let anchor = anchor.unwrap_or_default();
+                    if apps::is_group(&a.source) {
+                        tools::open_group(&a, anchor);
+                    } else if apps::is_mode(&a.source) {
+                        tools::run_mode(&a);
+                    } else if a.windows.is_empty()
+                        && extras::on("pin_folder_stack")
+                        && std::path::Path::new(&a.source).is_dir()
+                    {
+                        tools::open_folder(&a.source, anchor);
+                    } else if a.windows.is_empty() && !a.args.is_empty() {
+                        apps::launch(&a.source, &a.args);
+                    } else {
+                        apps::activate(&a.source, &a.windows);
+                    }
                 }
                 LRESULT(0)
             }
             WM_RBUTTONUP => {
                 hide_tip(hwnd);
                 preview::dismiss();
-                if let Some((source, anchor)) = with_dock(hwnd, |d| d.stack_at(d.hit(mouse_x(lp))?)).flatten() {
+                if let Some((source, anchor)) = with_dock(hwnd, |d| d.stack_pick(mouse_x(lp), mouse_y(lp))).flatten() {
                     MENU_OPEN.store(true, Ordering::Relaxed);
                     stacks::context_menu(hwnd, &source, anchor);
                     MENU_OPEN.store(false, Ordering::Relaxed);
@@ -1699,6 +2087,10 @@ unsafe extern "system" fn glass_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARA
 use windows::Win32::Foundation::HINSTANCE;
 
 fn main() -> windows::core::Result<()> {
+    // Janela de pré-visualização: processo à parte, que sai ao fechar (quicklook.rs).
+    if peek::run_if_requested() {
+        return Ok(());
+    }
     if guard::run_if_requested() || wallpaper::preview_if_requested() {
         return Ok(());
     }
@@ -1762,6 +2154,14 @@ fn main() -> windows::core::Result<()> {
         launcher::preload();
         autostart();
         update::start(main_hwnd);
+        // Funções extras ligadas nas Configurações (desligadas não criam nada).
+        zones::sync();
+        progress::sync();
+        clipboard::sync();
+        tools::sync();
+        quicklook::sync();
+        shake::sync();
+        with_docks(|d| drop_target(d.hwnd));
         let _ = SetWinEventHook(
             EVENT_SYSTEM_FOREGROUND,
             EVENT_SYSTEM_FOREGROUND,
@@ -1833,6 +2233,8 @@ unsafe fn teardown() {
     preview::shutdown();
     tooltip::shutdown();
     minimize::shutdown();
+    progress::shutdown();
+    shake::shutdown();
     wallpaper::shutdown();
     panel::close();
     let docks = DOCKS.with(|d| d.try_borrow_mut().map(|mut v| std::mem::take(&mut *v)).unwrap_or_default());

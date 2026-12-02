@@ -77,12 +77,12 @@ impl PanelContent for Calendar {
         let mut cells: Vec<Cell> = if crate::i18n::is_traditional_chinese() {
             ["日", "一", "二", "三", "四", "五", "六"]
                 .iter()
-                .map(|d| Cell { text: (*d).into(), style: CellStyle::Header, id: None })
+                .map(|d| Cell { text: (*d).into(), style: CellStyle::Header, id: None, marks: 0 })
                 .collect()
         } else if crate::i18n::is_english() {
-            SHORT_EN.iter().map(|d| Cell { text: (*d).into(), style: CellStyle::Header, id: None }).collect()
+            SHORT_EN.iter().map(|d| Cell { text: (*d).into(), style: CellStyle::Header, id: None, marks: 0 }).collect()
         } else {
-            SHORT.iter().map(|d| Cell { text: (*d).into(), style: CellStyle::Header, id: None }).collect()
+            SHORT.iter().map(|d| Cell { text: (*d).into(), style: CellStyle::Header, id: None, marks: 0 }).collect()
         };
         // Sempre 6 semanas (a altura não muda ao trocar de mês), com os dias vizinhos apagados.
         let first = weekday(y, m, 1) as u32;
@@ -99,7 +99,7 @@ impl PanelContent for Calendar {
             } else {
                 (i - first - days + 1, CellStyle::Dim)
             };
-            cells.push(Cell { text: text.to_string(), style, id: None });
+            cells.push(Cell { text: text.to_string(), style, id: None, marks: 0 });
         }
 
         let month_title = if crate::i18n::is_traditional_chinese() {
