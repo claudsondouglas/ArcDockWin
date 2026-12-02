@@ -72,7 +72,11 @@ impl Theme {
             // Vidro escuro clássico (o brilho "sheen" fica zerado por padrão).
             ([40, 40, 44, alpha], [255, 255, 255, 58], [255, 255, 255, 210], [255, 255, 255, 60], [0, 0, 0, 0])
         };
-        Self { tint, border, dot, divider, sheen, accent: accent.unwrap_or(dot), light }
+        // Opacidade dos indicadores de app aberto (opção "Opacidade dos indicadores").
+        let k = crate::extras::num("fx_dot_level") / 100.0;
+        let fade = |c: [u8; 4]| [c[0], c[1], c[2], (c[3] as f32 * k).round() as u8];
+        let accent = accent.unwrap_or(dot);
+        Self { tint, border, dot: fade(dot), divider, sheen, accent: fade(accent), light }
     }
 }
 
