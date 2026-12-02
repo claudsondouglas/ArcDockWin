@@ -190,6 +190,7 @@ Aparência	外觀
 Arredondamento dos cantos	圓角
 Opacidade do fundo	背景不透明度
 Espaço entre os ícones e a borda	圖示與邊緣間距
+Espaço extra nas laterais	兩側額外間距
 Espaço entre os ícones	圖示間距
 Distância da borda da tela	與螢幕邊緣距離
 Dock sempre à vista; janelas maximizadas param acima dele	Dock 永遠顯示；最大化視窗停在其上方
@@ -208,3 +209,402 @@ Aurora	極光
 Seda	絲綢
 Um desenho novo a cada 4 horas. Para quando uma janela cobre a tela.	每 4 小時換一個新圖案。視窗覆蓋螢幕時暫停。
 Admin	系統管理員
+Relógios mundiais	世界時鐘
+Agenda	行程
+Conectar agenda (iCal)	連接行事曆 (iCal)
+Google Agenda, Outlook ou iCloud	Google 日曆、Outlook 或 iCloud
+Toque no + para escolher as cidades	點擊 + 選擇城市
+Menu do sistema	系統選單
+App em foco	目前的應用程式
+Área de trabalho virtual	虛擬桌面
+Ferramentas	工具
+Captura de tela	螢幕擷取
+Clima	天氣
+Próximo compromisso	下一個行程
+Bateria	電池
+Volume	音量
+Bateria dos periféricos	週邊裝置電量
+Menu	選單
+App	應用程式
+Desktop	桌面
+Captura	擷取
+Avisos	通知
+Periféricos	週邊裝置
+Modo de energia	電源模式
+Sistema	系統
+Escuro	深色
+Claro	淺色
+Mínimo	極簡
+Estilo do fundo	背景樣式
+Luz sob o app em foco	目前應用程式下方的光
+Um brilho suave no indicador	指示器上的柔和光暈
+Intensidade da luz	光線強度
+Cor dinâmica na borda	動態邊框顏色
+Usa a cor do ícone do app em foco	使用目前應用程式圖示的顏色
+Intensidade da cor	顏色強度
+Dock em ilhas	島嶼式 Dock
+Separa os grupos onde há separadores	在分隔線處分成多組
+Espaço entre as ilhas	島嶼間距
+Opacidade dos indicadores	指示器不透明度
+Progresso nos ícones	圖示上的進度
+A barrinha de download, cópia ou exportação dos apps	顯示應用程式回報的下載、複製或匯出進度列
+Não mostrar o dock em tela cheia	全螢幕時不顯示 Dock
+Jogos, vídeos e F11: a borda de baixo não chama o dock	遊戲、影片與 F11：底部邊緣不會喚出 Dock
+Prévia também com uma janela só	單一視窗也顯示預覽
+Como na barra do Windows; sem ela, só com duas ou mais	如同 Windows 工作列；關閉時須有兩個以上視窗
+Fechar janelas pela prévia	從預覽關閉視窗
+Um X aparece na miniatura ao passar o mouse	滑鼠移過縮圖時會顯示 X
+Corrigir atalhos quando um app atualiza	應用程式更新時修復捷徑
+Acha a versão nova na mesma pasta	在同一資料夾中尋找新版本
+Soltar arquivos no dock	將檔案拖放到 Dock
+Sobre um app: abre com ele. Fora dos ícones: fixa	放在應用程式上：用它開啟。放在圖示外：釘選
+Pastas fixadas abrem como pilha	釘選的資料夾以堆疊開啟
+Mostra o conteúdo acima do ícone	在圖示上方顯示內容
+Separar perfis do mesmo app	分開同一應用程式的設定檔
+Ex.: dois perfis do Claude, cada um no seu ícone	例如：兩個 Claude 設定檔，各自使用一個圖示
+Sacudir o mouse aumenta o cursor	搖動滑鼠放大游標
+Feche o Shake to Find Cursor antes, para não brigarem	請先關閉「搖動以尋找滑鼠」以免衝突
+Tamanho ao sacudir	搖動時的大小
+Sensibilidade	敏感度
+Prateleira	暫存架
+Guarda arquivos de passagem (só o caminho)	暫存檔案（僅記錄路徑）
+Itens na prateleira	暫存架項目數
+Histórico da área de transferência	剪貼簿歷程記錄
+Só texto, na memória; nada vai para o disco	僅文字，存在記憶體；不寫入磁碟
+Itens no histórico	歷程記錄項目數
+Coletor de cores	檢色器
+Clique na ferramenta e depois em qualquer ponto da tela	點擊工具，再點擊螢幕上任意位置
+Formato copiado	複製格式
+Pomodoro	番茄鐘
+Foco e pausas em ciclos, com o tempo no ícone	專注與休息循環，時間顯示在圖示上
+Foco	專注
+Pausa curta	短休息
+Pausa longa	長休息
+Focos até a pausa longa	長休息前的專注次數
+Começar a próxima fase sozinho	自動開始下一階段
+Música ao lado do dock	Dock 旁的音樂
+Capa, controles e a barra da faixa num quadro à parte	封面、控制項與進度列顯示在獨立面板
+Zona ao arrastar com Shift	按住 Shift 拖曳時的區域
+Desligue o FancyZones antes, para não brigarem	請先關閉 FancyZones 以免衝突
+Margem esquerda	左邊界
+Margem de cima	上邊界
+Margem direita	右邊界
+Margem de baixo	下邊界
+Destaque da zona	區域醒目提示
+Sombra extra na janela encaixada	貼齊視窗的額外陰影
+Desenhada pelo dock, atrás da janela	由 Dock 繪製於視窗後方
+Intensidade da sombra	陰影強度
+Suavidade da sombra	陰影柔和度
+Pré-visualizar com Espaço	按空白鍵預覽
+No Explorador; pausa enquanto o Peek estiver aberto	於檔案總管中；Peek 開啟時暫停
+Usar Ctrl+Espaço	使用 Ctrl+空白鍵
+Em vez de só Espaço	取代單獨的空白鍵
+Tamanho da janela	視窗大小
+Limite para texto	文字上限
+Fundo da barra	列背景
+Cor do texto	文字顏色
+Automática	自動
+Clara	淺色
+Escura	深色
+Sombra leve no texto	文字淡陰影
+Ajuda a ler sobre wallpapers claros e escuros	有助於在淺色與深色桌布上閱讀
+Cor dinâmica na linha de baixo	底線動態顏色
+Cor do fundo	背景顏色
+Desfoque atrás da barra	列後方模糊
+Linha embaixo	底線
+Arredondar os cantos de baixo	底部圓角
+Menus Arquivo e Editar	檔案與編輯選單
+Ao lado do nome do app em foco, como no macOS	位於目前應用程式名稱旁，如 macOS
+Ocultar a barra automaticamente	自動隱藏列
+Aparece quando o mouse encosta no topo da tela	滑鼠移到螢幕頂端時顯示
+Velocidade da rede no painel de desempenho	效能面板中的網路速度
+Download e upload, no clique do CPU/RAM	下載與上傳，於 CPU/RAM 面板
+Não incomodar na Central de Controle	控制中心的「請勿打擾」
+Silencia os avisos do Windows	靜音 Windows 通知
+Relógios mundiais no calendário	日曆中的世界時鐘
+Escolha as cidades no próprio calendário	直接在日曆中選擇城市
+Não incomodar durante o foco	專注期間請勿打擾
+Desliga nas pausas e quando para	休息與停止時關閉
+Aviso antes do compromisso	行程前提醒
+Tempo restante ao lado da bateria	電池旁顯示剩餘時間
+Só quando está na bateria	僅使用電池時
+Temperatura	溫度
+Celsius	攝氏
+Fahrenheit	華氏
+Transparente	透明
+Como o dock	與 Dock 相同
+Preto	黑色
+Personalizado	自訂
+Preto puro	純黑
+Quase preto	近黑
+Grafite	石墨
+Cinza	灰色
+Azul-noite	午夜藍
+Verde-escuro	深綠
+Berinjela	茄紫
+Vinho	酒紅
+Areia	沙色
+Branco	白色
+Destaque	強調色
+Prateleira (ao soltar arquivos)	暫存架（拖放檔案時）
+Área de transferência	剪貼簿
+Timer de foco	專注計時器
+Música (quadro ao lado do dock)	音樂（Dock 旁的面板）
+Abrir todos	全部開啟
+Abrir os apps do modo	開啟此模式的應用程式
+Editar…	編輯…
+Desfazer grupo	取消群組
+Remover do dock	從 Dock 移除
+Editar atalho…	編輯捷徑…
+Adicionar a um grupo	加入群組
+Novo grupo	新增群組
+Adicionar a um modo de trabalho	加入工作模式
+Novo modo de trabalho	新增工作模式
+Ferramentas no dock	Dock 中的工具
+Pré-visualização	預覽
+Página	頁
+de	／共
+Pasta	資料夾
+Imagem	圖片
+Arquivo compactado	壓縮檔
+Áudio	音訊
+Vídeo	影片
+Texto	文字
+Documento	文件
+Arquivo	檔案
+arquivo cortado; Enter abre inteiro	檔案已截斷；按 Enter 開啟完整內容
+Pastas	資料夾
+Arquivos	檔案
+Tamanho dos arquivos	檔案總大小
+Itens no arquivo	壓縮檔內項目數
+Modificado em	修改於
+Enter abre no programa padrão	按 Enter 以預設程式開啟
+Download	下載
+Upload	上傳
+Nenhum aparelho Bluetooth conectado informa a bateria.	沒有已連線的藍牙裝置回報電量。
+Janelas	視窗
+Mouse e teclado	滑鼠與鍵盤
+Prévia das janelas ao passar o mouse	滑鼠移過時的視窗預覽
+Efeitos	效果
+Ícones fixados	已釘選的圖示
+Visual	外觀
+Itens da barra	列項目
+Relógio e calendário	時鐘與日曆
+Agenda (link iCal)	行事曆（iCal 連結）
+Conectada	已連線
+Conecte no calendário do relógio	請在時鐘的日曆中連接
+Encaixe nas zonas	貼齊區域
+Sombra	陰影
+Música	音樂
+Pré-visualização com Espaço	按空白鍵預覽
+Achar o cursor	尋找游標
+Copiados	已複製
+Notas	筆記
+Conversor	轉換器
+Nova nota (Enter para guardar)	新筆記（按 Enter 儲存）
+Anote algo rápido; fica guardado aqui.	快速記下一些東西；會保存在這裡。
+Clique para copiar; botão direito apaga.	點擊複製；右鍵刪除。
+Abrir todas no Bloco de Notas	用記事本開啟全部
+Ex.: 150 usd · 18% de 2400 · 5 km em mi	例如：150 usd · 18% of 2400 · 5 km to mi
+Copiar o resultado	複製結果
+Contas (2400*0,18), porcentagem (15% de 80), medidas (3 h em min, 70 kg em lb, 30 c em f) e moedas (100 eur em brl).	計算 (2400*0.18)、百分比 (15% of 80)、單位 (3 h to min, 70 kg to lb, 30 c to f) 與貨幣 (100 eur to brl)。
+Não entendi. Tente “10 usd em brl” ou “(3+4)*2”.	看不懂。請試試「10 usd to brl」或「(3+4)*2」。
+Buscando a cotação…	正在取得匯率…
+Próximo	下一個
+· pausado	· 已暫停
+Continuar	繼續
+Pausar	暫停
+Mais 5 minutos	再加 5 分鐘
+Pular para a próxima fase	跳到下一階段
+Parar e zerar as rodadas	停止並重設輪次
+Pausa terminada	休息結束
+Foco concluído!	專注完成！
+Levante, alongue e beba uma água.	站起來伸展一下，喝杯水吧。
+Começar	開始
+Parar por agora	先停在這裡
+focos até a pausa longa	輪後進入長休息
+No que você vai focar? (opcional)	要專注在什麼？（選填）
+Começar foco	開始專注
+Focos hoje:	今日專注：
+na semana:	本週：
+Solte arquivos no dock para guardá-los aqui.	將檔案拖放到 Dock 即可暫存於此。
+Clique para abrir; botão direito tira da prateleira.	點擊開啟；右鍵從暫存架移除。
+Guardar arquivos copiados	保存已複製的檔案
+Copiar todos (para colar no Explorador)	全部複製（貼到檔案總管）
+Esvaziar a prateleira	清空暫存架
+O que você copiar (texto) aparece aqui.	複製的文字會顯示在這裡。
+Clique para copiar de novo; botão direito fixa ou solta.	點擊再次複製；右鍵釘選或取消釘選。
+Retomar o histórico	繼續記錄
+Pausar o histórico	暫停記錄
+Limpar (menos os fixados)	清除（釘選項目除外）
+Tocando agora	正在播放
+Anterior	上一首
+Tocar	播放
+Próxima	下一首
+Nada tocando agora.	目前沒有播放內容。
+Cores recentes	最近使用的顏色
+Clique no coletor e depois em qualquer ponto da tela.	點擊檢色器，再點擊螢幕上任意位置。
+Capturar uma cor	擷取顏色
+Limpar a paleta	清除調色盤
+Parar	停止
+Tocar / pausar	播放／暫停
+Grupo vazio. Use o botão direito num app fixado para adicioná-lo.	群組是空的。對已釘選的應用程式按右鍵即可加入。
+Grupo	群組
+Editar grupo	編輯群組
+Editar modo de trabalho	編輯工作模式
+Nome	名稱
+Clique num item para tirá-lo.	點擊項目即可移除。
+Editar atalho	編輯捷徑
+Nome no dock (opcional)	Dock 中的名稱（選填）
+Parâmetros (ex.: --perfil=2)	參數（例如：--profile=2）
+Trocar ícone…	更換圖示…
+Voltar ao ícone original	還原為原始圖示
+Salvar	儲存
+Modo de trabalho	工作模式
+Ícones e imagens	圖示與圖片
+Todos	全部
+Escolha o ícone	選擇圖示
+Editar	編輯
+Nenhum app em foco	沒有使用中的應用程式
+Novo Explorador de Arquivos	新增檔案總管視窗
+Minimizar	最小化
+Mostrar no Explorador	在檔案總管中顯示
+Encerrar	結束
+Forçar encerramento…	強制結束…
+Só uma área de trabalho	只有一個桌面
+Visão de tarefas	工作檢視
+livres de	可用，共
+compilação	組建
+Este PC	本機
+Processador	處理器
+Placa de vídeo	顯示卡
+Disco (C:)	磁碟 (C:)
+Sobre este PC	關於這台電腦
+Configurações do Windows	Windows 設定
+Itens recentes	最近使用的項目
+Reiniciar…	重新啟動…
+Desligar…	關機…
+Bloquear tela	鎖定畫面
+Sair da conta	登出
+Mais informações	更多資訊
+Apps	應用程式
+Nada por aqui ainda	這裡還沒有內容
+Escolha o app. O que não foi salvo nele será perdido.	請選擇應用程式。其中未儲存的內容將會遺失。
+Não está respondendo	沒有回應
+Reiniciar o computador agora?	現在重新啟動電腦嗎？
+Desligar o computador agora?	現在關閉電腦嗎？
+Forçar o encerramento de	強制結束
+O que não foi salvo será perdido.	未儲存的內容將會遺失。
+Forçar encerramento	強制結束
+Cancelar	取消
+Recortar área	擷取區域
+Com caneta e marcador para anotar	可用筆與螢光筆註解
+Tela inteira	全螢幕
+Salva em Imagens › Capturas de tela	儲存至「圖片 › 螢幕擷圖」
+Gravar a tela	錄製螢幕
+Copiar texto da tela	複製螢幕上的文字
+Selecione a área com o texto	選取含有文字的區域
+Abrir a Ferramenta de Captura	開啟剪取工具
+Captura salva	已儲存擷圖
+O Windows não salvou a captura	Windows 未儲存擷圖
+Não deu para ler o texto da imagem	無法讀取圖片中的文字
+Nenhum texto encontrado no recorte	擷取範圍中找不到文字
+Texto copiado	已複製文字
+Melhor eficiência de energia	最佳電源效率
+Equilibrado	平衡
+Melhor desempenho	最佳效能
+Carregada	已充飽
+Carregando	充電中
+Restam	剩餘
+Na bateria	使用電池中
+Configurações de energia	電源設定
+Céu limpo	晴朗
+Poucas nuvens	少雲
+Parcialmente nublado	多雲時晴
+Nublado	陰天
+Neblina	霧
+Garoa	毛毛雨
+Chuva congelante	凍雨
+Chuva fraca	小雨
+Chuva	下雨
+Chuva forte	大雨
+Neve	下雪
+Tempestade	雷雨
+Tempestade com granizo	雷雨夾冰雹
+Procurando	正在搜尋
+a sua localização	你的位置
+Trocando para	正在切換到
+NE	東北
+SE	東南
+SO	西南
+NO	西北
+Escolha a cidade	選擇城市
+Nenhuma cidade encontrada	找不到城市
+máx.	最高
+mín.	最低
+Agora	現在
+Nascer do sol	日出
+Pôr do sol	日落
+Sensação	體感
+Umidade	濕度
+Vento	風
+Chuva hoje	今日降雨
+Índice UV	紫外線指數
+Atualizado agora	剛剛更新
+Buscando o clima…	正在取得天氣…
+Buscar outra cidade (Enter)	搜尋其他城市（按 Enter）
+Usar a minha localização	使用我的位置
+Atualizar	重新整理
+Previsão completa no navegador	在瀏覽器中查看完整預報
+(sem título)	（無標題）
+Conectar agenda	連接行事曆
+Agendas	行事曆
+Remover	移除
+Adicionar outra agenda	新增其他行事曆
+Cole o link secreto da agenda (formato iCal) e aperte Enter. Botão direito no campo também cola.	貼上行事曆的 iCal 私密連結並按 Enter。在欄位上按右鍵也可貼上。
+Nome (opcional, ex.: Trabalho)	名稱（選填，例如：工作）
+Google Agenda	Google 日曆
+No computador: Configurações › clique na sua agenda › Integrar agenda › Endereço secreto no formato iCal.	在電腦上：設定 › 點擊你的日曆 › 整合日曆 › iCal 格式的私密位址。
+Configurações › Calendário › Calendários compartilhados › Publicar um calendário › link ICS.	設定 › 行事曆 › 共用行事曆 › 發佈行事曆 › ICS 連結。
+Voltar	返回
+Dia todo	全天
+Fora do período carregado (2 meses para trás, 3 para a frente)	超出已載入的範圍（過去 2 個月、未來 3 個月）
+Nenhum compromisso neste dia	這天沒有行程
+Todas as agendas	所有行事曆
+Clique para ver uma de cada vez	點擊以逐一檢視
+este é o endereço público; use o "Endereço secreto no formato iCal"	這是公開位址；請改用「iCal 格式的私密位址」
+sem resposta	沒有回應
+erro	錯誤
+Amanhã	明天
+Nenhum compromisso nos próximos dias	近日沒有行程
+Gerenciar agendas	管理行事曆
+agora	現在
+em	還有
+Nova York	紐約
+Chicago	芝加哥
+Los Angeles	洛杉磯
+Cidade do México	墨西哥城
+São Paulo	聖保羅
+Buenos Aires	布宜諾斯艾利斯
+Lisboa	里斯本
+Londres	倫敦
+Paris	巴黎
+Berlim	柏林
+Dubai	杜拜
+Nova Délhi	新德里
+Pequim	北京
+Tóquio	東京
+Sydney	雪梨
+Auckland	奧克蘭
+Ontem	昨天
+mesma hora	時間相同
+Novo	新增
+Abrir…	開啟…
+Imprimir…	列印…
+Desfazer	復原
+Refazer	取消復原
+Recortar	剪下
+Copiar	複製
+Colar	貼上
+Selecionar tudo	全選
+Localizar…	尋找…
