@@ -123,6 +123,15 @@ pub fn set_dock_padding(px: f32) {
     set("dock_padding", px.round().to_string());
 }
 
+/// Valor cru de uma chave (opções extras, `extras.rs`).
+pub fn raw(key: &str) -> Option<String> {
+    get(key)
+}
+
+pub fn set_raw(key: &str, value: String) {
+    set(key, value);
+}
+
 /// Espaço entre um ícone e outro.
 pub fn icon_gap() -> f32 {
     number("icon_gap", 9.0, 0.0, 24.0).round()
