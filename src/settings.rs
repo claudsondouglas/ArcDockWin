@@ -67,6 +67,7 @@ enum Opt {
     AutoHide,
     Downloads,
     Trash,
+    Minimized,
     TaskbarMode,
     TopbarEnabled,
     DockAllMonitors,
@@ -78,6 +79,7 @@ enum Opt {
     AllMonitors,
     Autostart,
     WinKey,
+    OwnWinD,
     AutoUpdate,
 }
 
@@ -249,6 +251,10 @@ fn toggle(o: Opt) {
             config::set_show_trash(!config::show_trash());
             crate::apply_settings(false);
         }
+        Opt::Minimized => {
+            config::set_dock_minimized(!config::dock_minimized());
+            crate::apply_settings(false);
+        }
         Opt::TaskbarMode => crate::set_taskbar_mode(!config::taskbar_mode()),
         Opt::TopbarEnabled => crate::set_topbar_enabled(!config::topbar_enabled()),
         Opt::DockAllMonitors => {
@@ -285,6 +291,10 @@ fn toggle(o: Opt) {
         }
         Opt::WinKey => {
             config::set_win_key_launcher(!config::win_key_launcher());
+            crate::winkey::config_changed();
+        }
+        Opt::OwnWinD => {
+            config::set_own_win_d(!config::own_win_d());
             crate::winkey::config_changed();
         }
         Opt::AutoUpdate => {
@@ -379,6 +389,7 @@ fn blocks(page: usize) -> Vec<Block> {
                 Row::Toggle(Opt::AutoHide, "Ocultar automaticamente", config::autohide()),
                 Row::Toggle(Opt::Downloads, "Mostrar Downloads", config::show_downloads()),
                 Row::Toggle(Opt::Trash, "Mostrar Lixeira", config::show_trash()),
+                Row::Toggle(Opt::Minimized, "Mostrar janelas minimizadas", config::dock_minimized()),
                 Row::Toggle(Opt::Previews, "Prévia das janelas ao passar o mouse", config::window_previews()),
                 Row::Toggle(Opt::DockAllMonitors, "Mostrar Dock em todos os monitores", config::dock_all_monitors()),
             ])]
@@ -444,6 +455,12 @@ fn blocks(page: usize) -> Vec<Block> {
             Block::Card(vec![
                 Row::Toggle(Opt::Autostart, "Iniciar com o Windows", config::autostart()),
                 Row::Toggle(Opt::WinKey, "Tecla Windows abre o lançador", config::win_key_launcher()),
+                Row::ToggleSub(
+                    Opt::OwnWinD,
+                    "Win+D do ArcDockWin",
+                    "Minimiza as janelas sem animação; de novo, traz de volta",
+                    config::own_win_d(),
+                ),
                 Row::Toggle(Opt::AutoUpdate, "Procurar atualizações automaticamente", config::auto_update()),
                 Row::Button("Fixados da barra de tarefas do Windows", "Importar", Act::ImportPins),
             ]),
