@@ -7,6 +7,7 @@ mod colordb;
 mod config;
 mod control;
 mod drag;
+mod finder;
 mod bluetooth;
 mod brightness;
 mod calendar;
@@ -1699,7 +1700,7 @@ unsafe extern "system" fn glass_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARA
 use windows::Win32::Foundation::HINSTANCE;
 
 fn main() -> windows::core::Result<()> {
-    if guard::run_if_requested() || wallpaper::preview_if_requested() {
+    if guard::run_if_requested() || wallpaper::preview_if_requested() || finder::run_if_requested() {
         return Ok(());
     }
     i18n::initialize();
@@ -1726,6 +1727,11 @@ fn main() -> windows::core::Result<()> {
         if !config::pins_imported() {
             apps::import_taskbar_pins();
             config::set_pins_imported();
+        }
+        // Uma vez só: o Finder entra no dock, na ponta esquerda (como no macOS).
+        if !config::finder_pinned() {
+            apps::pin_finder_first();
+            config::set_finder_pinned();
         }
         taskbar::hide();
         let mut monitors = display_monitors();
@@ -1759,6 +1765,7 @@ fn main() -> windows::core::Result<()> {
         wallpaper::prewarm();
         minimize::init();
         winkey::config_changed();
+        finder::dialogs::config_changed();
         launcher::preload();
         autostart();
         update::start(main_hwnd);
@@ -1833,6 +1840,7 @@ unsafe fn teardown() {
     preview::shutdown();
     tooltip::shutdown();
     minimize::shutdown();
+    finder::dialogs::shutdown();
     wallpaper::shutdown();
     panel::close();
     let docks = DOCKS.with(|d| d.try_borrow_mut().map(|mut v| std::mem::take(&mut *v)).unwrap_or_default());
