@@ -24,6 +24,14 @@ fn get(key: &str) -> Option<String> {
     map.get(key).cloned()
 }
 
+/// Esquece o que foi lido: a próxima consulta relê o arquivo. Para o processo do Finder, que
+/// vê as opções mudarem nas Configurações do dock (outro processo).
+pub fn reload() {
+    if let Ok(mut cache) = CACHE.lock() {
+        *cache = None;
+    }
+}
+
 fn set(key: &str, value: String) {
     get(key); // carrega o arquivo antes de mexer
     let Ok(mut cache) = CACHE.lock() else { return };
@@ -148,6 +156,35 @@ pub fn pins_imported() -> bool {
 
 pub fn set_pins_imported() {
     set_flag("pins_imported", true);
+}
+
+/// Diálogos Abrir/Salvar dos apps no Finder (finder/dialogs.rs). Desligado por padrão: mexe
+/// nos diálogos de todos os apps.
+pub fn finder_dialogs() -> bool {
+    get("finder_dialogs").is_some_and(|v| v == "1")
+}
+
+pub fn set_finder_dialogs(on: bool) {
+    set_flag("finder_dialogs", on);
+}
+
+/// Pastas abertas de fora (Win+E, dock, Explorador) viram aba na janela do Finder já aberta, em
+/// vez de janela nova. Ligado por padrão, como no Finder do Mac.
+pub fn finder_tabs() -> bool {
+    flag("finder_tabs")
+}
+
+pub fn set_finder_tabs(on: bool) {
+    set_flag("finder_tabs", on);
+}
+
+/// O Finder já foi posto no dock uma vez (se o usuário tirar, não volta).
+pub fn finder_pinned() -> bool {
+    get("finder_pinned").is_some_and(|v| v == "1")
+}
+
+pub fn set_finder_pinned() {
+    set_flag("finder_pinned", true);
 }
 
 /// Ampliação ao passar o mouse.
