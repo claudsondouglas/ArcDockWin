@@ -207,6 +207,9 @@ Lixeira	Recycle Bin
 Lançador	Launcher
 Mostrar Downloads	Show Downloads
 Mostrar Lixeira	Show Recycle Bin
+Mostrar janelas minimizadas	Show minimized windows
+Win+D do ArcDockWin	ArcDockWin's Win+D
+Minimiza as janelas sem animação; de novo, traz de volta	Minimizes windows without animation; press again to bring them back
 Modo barra de tarefas	Taskbar mode
 Mostrar barra superior	Show menu bar
 Desligar economiza memória e CPU	Turning it off saves memory and CPU
@@ -234,3 +237,7 @@ Aurora	Aurora
 Seda	Silk
 Um desenho novo a cada 4 horas. Para quando uma janela cobre a tela.	A new design every 4 hours. Pauses when a window covers the screen.
 Admin	Admin
+Posição na tela	Position on screen
+Embaixo	Bottom
+À esquerda	Left
+À direita	Right

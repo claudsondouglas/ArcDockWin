@@ -177,7 +177,26 @@ pub fn set_win_key_launcher(on: bool) {
     set_flag("win_key_launcher", on);
 }
 
+/// Win+D próprio (desktop.rs): minimiza as janelas sem animação e traz de volta no segundo.
+/// Desligado, o Win+D (e o botão da mesa) é o do Windows.
+pub fn own_win_d() -> bool {
+    flag("own_win_d")
+}
+
+pub fn set_own_win_d(on: bool) {
+    set_flag("own_win_d", on);
+}
+
 /// Esconder o dock quando uma janela encosta nele.
+/// Lado da tela do dock: "bottom", "left" ou "right" (side.rs).
+pub fn dock_side() -> String {
+    get("dock_side").unwrap_or_else(|| "bottom".into())
+}
+
+pub fn set_dock_side(side: &str) {
+    set("dock_side", side.into());
+}
+
 pub fn autohide() -> bool {
     flag("autohide")
 }
@@ -198,6 +217,16 @@ pub fn show_downloads() -> bool {
 
 pub fn set_show_downloads(on: bool) {
     set_flag("show_downloads", on);
+}
+
+/// Janelas minimizadas como miniaturas no dock, antes da Lixeira (desligado: minimizam para o
+/// ícone do app, como antes).
+pub fn dock_minimized() -> bool {
+    get("dock_minimized").is_none_or(|v| v != "0")
+}
+
+pub fn set_dock_minimized(on: bool) {
+    set_flag("dock_minimized", on);
 }
 
 /// Lixeira como último item do dock.
