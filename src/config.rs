@@ -141,6 +141,33 @@ pub fn set_dock_margin(px: f32) {
     set("dock_margin", px.round().to_string());
 }
 
+/// Folga entre as janelas maximizadas e o dock no modo barra de tarefas (px, 0 a 24).
+pub fn dock_max_gap() -> f32 {
+    get("dock_max_gap").and_then(|v| v.parse().ok()).unwrap_or(0.0)
+}
+
+pub fn set_dock_max_gap(px: f32) {
+    set("dock_max_gap", px.round().to_string());
+}
+
+/// Cor do vidro do dock: "auto" (tema do Windows), "light", "dark" ou "accent".
+pub fn dock_glass() -> String {
+    get("dock_glass").unwrap_or_else(|| "auto".into())
+}
+
+pub fn set_dock_glass(key: &str) {
+    set("dock_glass", key.into());
+}
+
+/// Indicador de app aberto: "dot" (ponto) ou "line" (traço de ~1/3 do ícone).
+pub fn dock_indicator() -> String {
+    get("dock_indicator").unwrap_or_else(|| "dot".into())
+}
+
+pub fn set_dock_indicator(key: &str) {
+    set("dock_indicator", key.into());
+}
+
 /// Os fixados da barra de tarefas do Windows já foram trazidos para o dock (uma vez só).
 pub fn pins_imported() -> bool {
     get("pins_imported").is_some_and(|v| v == "1")
@@ -177,7 +204,26 @@ pub fn set_win_key_launcher(on: bool) {
     set_flag("win_key_launcher", on);
 }
 
+/// Win+D próprio (desktop.rs): minimiza as janelas sem animação e traz de volta no segundo.
+/// Desligado, o Win+D (e o botão da mesa) é o do Windows.
+pub fn own_win_d() -> bool {
+    flag("own_win_d")
+}
+
+pub fn set_own_win_d(on: bool) {
+    set_flag("own_win_d", on);
+}
+
 /// Esconder o dock quando uma janela encosta nele.
+/// Lado da tela do dock: "bottom", "left" ou "right" (side.rs).
+pub fn dock_side() -> String {
+    get("dock_side").unwrap_or_else(|| "bottom".into())
+}
+
+pub fn set_dock_side(side: &str) {
+    set("dock_side", side.into());
+}
+
 pub fn autohide() -> bool {
     flag("autohide")
 }
@@ -198,6 +244,16 @@ pub fn show_downloads() -> bool {
 
 pub fn set_show_downloads(on: bool) {
     set_flag("show_downloads", on);
+}
+
+/// Janelas minimizadas como miniaturas no dock, antes da Lixeira (desligado: minimizam para o
+/// ícone do app, como antes).
+pub fn dock_minimized() -> bool {
+    get("dock_minimized").is_none_or(|v| v != "0")
+}
+
+pub fn set_dock_minimized(on: bool) {
+    set_flag("dock_minimized", on);
 }
 
 /// Lixeira como último item do dock.

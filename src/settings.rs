@@ -62,11 +62,13 @@ enum Opt {
     Padding,
     Gap,
     Margin,
+    MaxGap,
     Magnify,
     MagnifySize,
     AutoHide,
     Downloads,
     Trash,
+    Minimized,
     TaskbarMode,
     TopbarEnabled,
     DockAllMonitors,
@@ -78,6 +80,7 @@ enum Opt {
     AllMonitors,
     Autostart,
     WinKey,
+    OwnWinD,
     AutoUpdate,
 }
 
@@ -94,6 +97,11 @@ enum Act {
     Update,
     /// Traz de novo os fixados da barra de tarefas do Windows.
     ImportPins,
+    /// Lado da tela do dock.
+    Side(crate::side::Side),
+    /// Cor do vidro e indicador de app aberto (chave gravada nas opções).
+    Glass(&'static str),
+    Indicator(&'static str),
     /// Módulo da barra do topo: liga/desliga, zona, sobe (-1) ou desce (+1).
     ModOn(Module),
     ModZone(Module, BarZone),
@@ -108,6 +116,10 @@ enum Row {
     Slider(Opt, &'static str, f32, String, bool),
     /// Gênio/Escala; habilitado.
     Effect(bool),
+    /// Posição do dock: Embaixo / À esquerda / À direita.
+    Side,
+    /// Segmentos: texto, (rótulo, ação) de cada um e o índice escolhido.
+    Segments(&'static str, Vec<(&'static str, Act)>, usize),
     Info(&'static str, String),
     Link(&'static str, &'static str),
     /// Botão numa linha: texto, texto do botão e o que faz.
@@ -172,6 +184,7 @@ fn px_slider(o: Opt) -> Option<(f32, f32, fn() -> f32, fn(f32))> {
         Opt::Padding => (2.0, 24.0, config::dock_padding, config::set_dock_padding),
         Opt::Gap => (0.0, 24.0, config::icon_gap, config::set_icon_gap),
         Opt::Margin => (0.0, 32.0, config::dock_margin, config::set_dock_margin),
+        Opt::MaxGap => (0.0, 24.0, config::dock_max_gap, config::set_dock_max_gap),
         _ => return None,
     })
 }
@@ -249,6 +262,10 @@ fn toggle(o: Opt) {
             config::set_show_trash(!config::show_trash());
             crate::apply_settings(false);
         }
+        Opt::Minimized => {
+            config::set_dock_minimized(!config::dock_minimized());
+            crate::apply_settings(false);
+        }
         Opt::TaskbarMode => crate::set_taskbar_mode(!config::taskbar_mode()),
         Opt::TopbarEnabled => crate::set_topbar_enabled(!config::topbar_enabled()),
         Opt::DockAllMonitors => {
@@ -287,13 +304,24 @@ fn toggle(o: Opt) {
             config::set_win_key_launcher(!config::win_key_launcher());
             crate::winkey::config_changed();
         }
+        Opt::OwnWinD => {
+            config::set_own_win_d(!config::own_win_d());
+            crate::winkey::config_changed();
+        }
         Opt::AutoUpdate => {
             config::set_auto_update(!config::auto_update());
             if config::auto_update() {
                 crate::update::check_now();
             }
         }
-        Opt::IconSize | Opt::MagnifySize | Opt::Radius | Opt::Opacity | Opt::Padding | Opt::Gap | Opt::Margin => {}
+        Opt::IconSize
+        | Opt::MagnifySize
+        | Opt::Radius
+        | Opt::Opacity
+        | Opt::Padding
+        | Opt::Gap
+        | Opt::Margin
+        | Opt::MaxGap => {}
     }
 }
 
@@ -332,6 +360,20 @@ fn run(act: Act) {
             crate::apps::import_taskbar_pins();
             crate::reload_pins();
         }
+        Act::Glass(key) => {
+            config::set_dock_glass(key);
+            crate::apply_settings(false);
+        }
+        Act::Indicator(key) => {
+            config::set_dock_indicator(key);
+            crate::apply_settings(false);
+        }
+        Act::Side(side) => {
+            if side != crate::side::Side::current() {
+                config::set_dock_side(side.key());
+                crate::apply_settings(true);
+            }
+        }
         Act::Slider(..) => {}
     }
 }
@@ -367,6 +409,7 @@ fn blocks(page: usize) -> Vec<Block> {
         0 => {
             let zoom = config::magnify();
             vec![Block::Card(vec![
+                Row::Side,
                 Row::Slider(Opt::IconSize, "Tamanho dos ícones", value(Opt::IconSize), slider_label(Opt::IconSize), true),
                 Row::Toggle(Opt::Magnify, "Ampliação ao passar o mouse", zoom),
                 Row::Slider(
@@ -379,6 +422,7 @@ fn blocks(page: usize) -> Vec<Block> {
                 Row::Toggle(Opt::AutoHide, "Ocultar automaticamente", config::autohide()),
                 Row::Toggle(Opt::Downloads, "Mostrar Downloads", config::show_downloads()),
                 Row::Toggle(Opt::Trash, "Mostrar Lixeira", config::show_trash()),
+                Row::Toggle(Opt::Minimized, "Mostrar janelas minimizadas", config::dock_minimized()),
                 Row::Toggle(Opt::Previews, "Prévia das janelas ao passar o mouse", config::window_previews()),
                 Row::Toggle(Opt::DockAllMonitors, "Mostrar Dock em todos os monitores", config::dock_all_monitors()),
             ])]
@@ -393,12 +437,35 @@ fn blocks(page: usize) -> Vec<Block> {
                     slider(Opt::Gap, "Espaço entre os ícones"),
                     slider(Opt::Margin, "Distância da borda da tela"),
                 ]),
-                Block::Card(vec![Row::ToggleSub(
-                    Opt::TaskbarMode,
-                    "Modo barra de tarefas",
-                    "Dock sempre à vista; janelas maximizadas param acima dele",
-                    config::taskbar_mode(),
-                )]),
+                Block::Card(vec![
+                    {
+                        const GLASS: [(&str, &str); 4] =
+                            [("Automática", "auto"), ("Clara", "light"), ("Escura", "dark"), ("Destaque", "accent")];
+                        let now = config::dock_glass();
+                        let chosen = GLASS.iter().position(|(_, k)| *k == now).unwrap_or(0);
+                        Row::Segments("Cor do vidro", GLASS.iter().map(|&(l, k)| (l, Act::Glass(k))).collect(), chosen)
+                    },
+                    Row::Segments(
+                        "Indicador de app aberto",
+                        vec![("Ponto", Act::Indicator("dot")), ("Traço", Act::Indicator("line"))],
+                        usize::from(config::dock_indicator() == "line"),
+                    ),
+                ]),
+                Block::Card(vec![
+                    Row::ToggleSub(
+                        Opt::TaskbarMode,
+                        "Modo barra de tarefas",
+                        "Dock sempre à vista; janelas maximizadas param acima dele",
+                        config::taskbar_mode(),
+                    ),
+                    Row::Slider(
+                        Opt::MaxGap,
+                        "Folga para janelas maximizadas",
+                        value(Opt::MaxGap),
+                        slider_label(Opt::MaxGap),
+                        config::taskbar_mode(),
+                    ),
+                ]),
             ]
         }
         2 => {
@@ -444,6 +511,12 @@ fn blocks(page: usize) -> Vec<Block> {
             Block::Card(vec![
                 Row::Toggle(Opt::Autostart, "Iniciar com o Windows", config::autostart()),
                 Row::Toggle(Opt::WinKey, "Tecla Windows abre o lançador", config::win_key_launcher()),
+                Row::ToggleSub(
+                    Opt::OwnWinD,
+                    "Win+D do ArcDockWin",
+                    "Minimiza as janelas sem animação; de novo, traz de volta",
+                    config::own_win_d(),
+                ),
                 Row::Toggle(Opt::AutoUpdate, "Procurar atualizações automaticamente", config::auto_update()),
                 Row::Button("Fixados da barra de tarefas do Windows", "Importar", Act::ImportPins),
             ]),
@@ -591,6 +664,42 @@ impl Win {
                             text(&tr(e.label()), Font::Body, r, center, ink);
                         }
                         text(&tr("Efeito"), Font::Body, [lx, ry, x0 - lx - 8.0 * s, rh], lead, if *on { pal.ink } else { pal.dim });
+                    }
+                    Row::Segments(t, segs, chosen) => {
+                        let (sw, sh) = (96.0 * s, 30.0 * s);
+                        let n = segs.len() as f32;
+                        let x0 = rx - n * sw;
+                        fill(&mut pm, [x0, cy - sh / 2.0, n * sw, sh], 8.0 * s, pal.control);
+                        for (i, (label, act)) in segs.iter().enumerate() {
+                            let r = [x0 + i as f32 * sw, cy - sh / 2.0, sw, sh];
+                            let selected = i == *chosen;
+                            if selected {
+                                fill(&mut pm, [r[0] + 3.0 * s, r[1] + 3.0 * s, sw - 6.0 * s, sh - 6.0 * s], 6.0 * s, pal.accent);
+                            } else {
+                                zones.push(Zone { r, radius: 8.0 * s, act: *act });
+                            }
+                            text(&tr(label), Font::Body, r, center, if selected { WHITE } else { pal.ink });
+                        }
+                        text(&tr(t), Font::Body, [lx, ry, x0 - lx - 8.0 * s, rh], lead, pal.ink);
+                    }
+                    Row::Side => {
+                        use crate::side::Side;
+                        let (sw, sh) = (110.0 * s, 30.0 * s);
+                        let n = Side::ALL.len() as f32;
+                        let x0 = rx - n * sw;
+                        let current = Side::current();
+                        fill(&mut pm, [x0, cy - sh / 2.0, n * sw, sh], 8.0 * s, pal.control);
+                        for (i, side) in Side::ALL.into_iter().enumerate() {
+                            let r = [x0 + i as f32 * sw, cy - sh / 2.0, sw, sh];
+                            let selected = side == current;
+                            if selected {
+                                fill(&mut pm, [r[0] + 3.0 * s, r[1] + 3.0 * s, sw - 6.0 * s, sh - 6.0 * s], 6.0 * s, pal.accent);
+                            } else {
+                                zones.push(Zone { r, radius: 8.0 * s, act: Act::Side(side) });
+                            }
+                            text(&tr(side.label()), Font::Body, r, center, if selected { WHITE } else { pal.ink });
+                        }
+                        text(&tr("Posição na tela"), Font::Body, [lx, ry, x0 - lx - 8.0 * s, rh], lead, pal.ink);
                     }
                     Row::Module(slot, up, down) => {
                         let m = slot.module;

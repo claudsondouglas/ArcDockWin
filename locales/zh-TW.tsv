@@ -181,6 +181,9 @@ Lixeira	資源回收筒
 Lançador	啟動器
 Mostrar Downloads	顯示下載
 Mostrar Lixeira	顯示資源回收筒
+Mostrar janelas minimizadas	顯示最小化的視窗
+Win+D do ArcDockWin	ArcDockWin 的 Win+D
+Minimiza as janelas sem animação; de novo, traz de volta	不帶動畫地最小化視窗；再按一次即可還原
 Modo barra de tarefas	工作列模式
 Mostrar barra superior	顯示選單列
 Desligar economiza memória e CPU	關閉可節省記憶體與 CPU
@@ -208,3 +211,16 @@ Aurora	極光
 Seda	絲綢
 Um desenho novo a cada 4 horas. Para quando uma janela cobre a tela.	每 4 小時換一個新圖案。視窗覆蓋螢幕時暫停。
 Admin	系統管理員
+Posição na tela	螢幕上的位置
+Embaixo	底部
+À esquerda	左側
+À direita	右側
+Cor do vidro	玻璃顏色
+Automática	自動
+Clara	淺色
+Escura	深色
+Destaque	強調色
+Indicador de app aberto	已開啟 App 指示器
+Ponto	圓點
+Traço	線條
+Folga para janelas maximizadas	最大化視窗的間距
