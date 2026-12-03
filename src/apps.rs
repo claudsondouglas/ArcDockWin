@@ -306,7 +306,9 @@ fn shell_name(source: &str) -> Option<String> {
         CoTaskMemFree(Some(p.0 as _));
         s.map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
     };
-    let parse = store_app_id(source).map(|id| format!("{APPS_FOLDER}{id}")).unwrap_or_else(|| source.to_string());
+    // store_app_id já vem com o prefixo APPS_FOLDER (antes ele entrava duas vezes e o nome do
+    // app da Store caía para o do .exe, ex.: "WhatsApp.Root").
+    let parse = store_app_id(source).unwrap_or_else(|| source.to_string());
     unsafe {
         let item: IShellItem2 = SHCreateItemFromParsingName(&HSTRING::from(&parse), None).ok()?;
         if !parse.starts_with(APPS_FOLDER)
@@ -671,6 +673,12 @@ fn parent_pids() -> HashMap<u32, u32> {
         let _ = CloseHandle(snap);
     }
     map
+}
+
+/// Nome do app dono do processo, como o balão do dock mostra ("Brave Browser").
+pub(crate) fn window_app_name(pid: u32) -> String {
+    let path = host_path(pid);
+    if path.is_empty() { String::new() } else { display_name(&path) }
 }
 
 fn process_path(pid: u32) -> String {
