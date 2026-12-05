@@ -621,6 +621,13 @@ pub(crate) struct Palette {
 }
 
 impl Palette {
+    /// Texto sobre a cor de destaque: preto num destaque claro (tema escuro), branco num escuro.
+    pub(crate) fn on_accent(&self) -> [f32; 4] {
+        let a = self.accent;
+        let lum = (0.2126 * a[0] as f32 + 0.7152 * a[1] as f32 + 0.0722 * a[2] as f32) / 255.0;
+        if lum > 0.55 { [0.0, 0.0, 0.0, 0.9] } else { WHITE }
+    }
+
     pub(crate) fn new() -> Self {
         let accent = crate::accent_color().unwrap_or([0, 120, 212, 255]);
         if crate::light_theme() {
@@ -1321,7 +1328,7 @@ impl Panel {
                         let ry = y + k as f32 * rh;
                         let (zy, zh) = (ry + 2.0 * s, rh - 4.0 * s);
                         let sel = *selected == Some(k);
-                        let ink = if sel { WHITE } else { pal.ink };
+                        let ink = if sel { pal.on_accent() } else { pal.ink };
                         // Botão da linha: encosta na dica pela largura real do texto dela. A zona
                         // dele vem antes da zona da linha para o clique cair nele.
                         let content_r = right - bar - inset;
@@ -1554,7 +1561,7 @@ impl Panel {
                     let (by, bh) = (y + 4.0 * s, 32.0 * s);
                     fill(&mut pm, left, by, right - left, bh, 6.0 * s, if *primary { pal.accent } else { pal.control });
                     zones.push(Zone { x: left, y: by, w: right - left, h: bh, radius: 6.0 * s, kind: ZoneKind::Click(*bid) });
-                    let color = if *primary { WHITE } else { pal.ink };
+                    let color = if *primary { pal.on_accent() } else { pal.ink };
                     texts.push(mk(t, Font::Body, [left, by, right - left, bh], DWRITE_TEXT_ALIGNMENT_CENTER, color));
                 }
                 Widget::Banner { glyph: g, image, text: t, sub } => {
@@ -1711,7 +1718,7 @@ impl Panel {
                             CellStyle::Header => (Font::Small, pal.dim),
                             CellStyle::Normal => (Font::Body, pal.ink),
                             CellStyle::Dim => (Font::Body, pal.dim),
-                            CellStyle::Accent => (Font::Bold, WHITE),
+                            CellStyle::Accent => (Font::Bold, pal.on_accent()),
                         };
                         texts.push(mk(&c.text, font, [cx, cy, cw, ch], DWRITE_TEXT_ALIGNMENT_CENTER, color));
                     }
@@ -1871,6 +1878,12 @@ impl Panel {
 
     fn right_click(&mut self, lp: LPARAM) {
         let (x, y) = self.local(lp);
+        // Botão direito num campo de texto: cola.
+        if let Some(ZoneKind::Field(id)) = self.hit(x, y).map(|i| self.zones[i].kind) {
+            self.focus = Some(id);
+            self.paste();
+            return;
+        }
         if let Some(ZoneKind::Click(id)) = self.hit(x, y).map(|i| self.zones[i].kind) {
             self.emit(Event::RightClick(id));
         }
@@ -1929,7 +1942,29 @@ impl Panel {
         true
     }
 
+    /// Cola o texto da área de transferência no campo em foco (quebras de linha viram nada).
+    fn paste(&mut self) {
+        let Some(t) = crate::clipboard::paste_text() else { return };
+        let t: Vec<u16> = t.trim().encode_utf16().filter(|&c| c >= 0x20 && c != 0x7F).collect();
+        if t.is_empty() {
+            return;
+        }
+        self.edit(|f| {
+            for c in t {
+                f.text.insert(f.cursor, c);
+                f.cursor += 1;
+            }
+            true
+        });
+    }
+
     fn key_down(&mut self, vk: u16) {
+        let ctrl = unsafe { GetKeyState(i32::from(VK_CONTROL.0)) } < 0;
+        let shift = unsafe { GetKeyState(i32::from(VK_SHIFT.0)) } < 0;
+        if self.focus.is_some() && (ctrl && vk == 0x56 || shift && vk == 0x2D) {
+            self.paste();
+            return;
+        }
         match vk {
             v if v == VK_RETURN.0 => {
                 let Some(id) = self.focus else { return };

@@ -34,7 +34,7 @@ use windows::core::{BOOL, HSTRING, w};
 use crate::animcfg::{self, Effect};
 use crate::config::{self, Module, Slot, Zone as BarZone};
 use crate::i18n::tr;
-use crate::panel::{self, Buffer, Font, Palette, Text, TextOp, WHITE, paint, rgba};
+use crate::panel::{self, Buffer, Font, Palette, Text, TextOp, paint, rgba};
 use crate::topbar::rounded_rect;
 
 const URL: &str = "https://github.com/claudsondouglas/ArcDockWin";
@@ -584,7 +584,7 @@ impl Win {
                                 zones.push(Zone { r, radius: 8.0 * s, act: Act::Effect(e) });
                             }
                             let ink = match (*on, selected) {
-                                (true, true) => WHITE,
+                                (true, true) => pal.on_accent(),
                                 (true, false) => pal.ink,
                                 _ => pal.dim,
                             };
@@ -622,7 +622,7 @@ impl Win {
                             } else {
                                 zones.push(Zone { r, radius: 8.0 * s, act: Act::ModZone(m, z) });
                             }
-                            text(&tr(z.label()), Font::Body, r, center, if selected { WHITE } else { pal.ink });
+                            text(&tr(z.label()), Font::Body, r, center, if selected { pal.on_accent() } else { pal.ink });
                         }
                         let ink = if slot.on { pal.ink } else { pal.dim };
                         text(&tr(m.label()), Font::Body, [lx, ry, x0 - lx - 8.0 * s, rh], lead, ink);

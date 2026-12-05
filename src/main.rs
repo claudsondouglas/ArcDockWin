@@ -3,6 +3,7 @@
 mod animcfg;
 mod apps;
 mod attention;
+mod clipboard;
 mod colordb;
 mod config;
 mod control;
@@ -57,7 +58,7 @@ use windows::core::BOOL;
 use windows::Win32::Foundation::{FALSE, TRUE};
 use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_DWORD, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW};
+use windows::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW};
 use windows::Win32::UI::HiDpi::{
     DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForMonitor, GetDpiForSystem, MDT_EFFECTIVE_DPI,
     SetProcessDpiAwarenessContext,
@@ -1237,7 +1238,27 @@ pub fn light_theme() -> bool {
 }
 
 /// Cor de destaque do Windows (no registro vem como ABGR).
-fn accent_color() -> Option<[u8; 4]> {
+pub fn accent_color() -> Option<[u8; 4]> {
+    // A paleta de destaque do Windows (8 tons, do mais claro ao mais escuro): os apps nativos usam
+    // o "claro 2" no tema escuro e o "escuro 1" no claro. O AccentColor do DWM pode estar preto
+    // (cor da barra de título) mesmo com outro destaque escolhido, então fica só de reserva.
+    let mut pal = [0u8; 32];
+    let mut size = pal.len() as u32;
+    let ok = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent"),
+            w!("AccentPalette"),
+            RRF_RT_REG_BINARY,
+            None,
+            Some(pal.as_mut_ptr() as *mut c_void),
+            Some(&mut size),
+        )
+    };
+    if ok.is_ok() && size >= 32 {
+        let i = if light_theme() { 4 } else { 1 } * 4;
+        return Some([pal[i], pal[i + 1], pal[i + 2], 255]);
+    }
     let mut value: u32 = 0;
     let mut size = size_of::<u32>() as u32;
     let ok = unsafe {
